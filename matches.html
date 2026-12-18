@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>جداول المباريات | SPORT ZONE</title>
+  <meta name="description" content="مواعيد ونتائج مباريات اليوم والأمس والغد في البطولة المغربية والدوريات الأوروبية على SPORT ZONE.">
+  <link rel="canonical" href="https://sportzon.biz/matches.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body data-page="matches">
+  <div class="top-bar">
+    <div class="container top-bar-inner">
+      <div class="top-left">
+        <span class="live-indicator"><span class="live-dot"></span>LIVE</span>
+        <span class="morocco-time">🇲🇦 توقيت المغرب GMT+1</span>
+      </div>
+      <div class="top-right">
+        <div class="mini-leagues">
+          <button type="button" data-league="botola" title="البطولة برو">🇲🇦</button>
+          <button type="button" data-league="PD" title="الدوري الإسباني">🇪🇸</button>
+          <button type="button" data-league="PL" title="الدوري الإنجليزي">🏴</button>
+          <button type="button" data-league="FL1" title="الدوري الفرنسي">🇫🇷</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="brand" id="homeLogo">
+        <div class="brand-icon">SZ</div>
+        <div>
+          <div class="brand-title">SPORT <span>ZONE</span></div>
+          <div class="brand-subtitle">مركز المباريات والنتائج</div>
+        </div>
+      </a>
+      <div class="header-info">
+        <strong>⚽ جداول المباريات</strong>
+        <span>
+          <a href="./index.html">الرئيسية</a> •
+          <a href="./news.html">الأخبار</a> •
+          <a href="./standings.html">الترتيب</a>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="main-nav" aria-label="أقسام الدوريات">
+    <div class="container">
+      <div id="leagueNavContainer" class="league-nav">
+        <button type="button" class="league-tab-btn active" data-league="all">الكل</button>
+        <button type="button" class="league-tab-btn" data-league="botola">🇲🇦 البطولة برو</button>
+        <button type="button" class="league-tab-btn" data-league="PD">🇪🇸 الدوري الإسباني</button>
+        <button type="button" class="league-tab-btn" data-league="PL">🏴 الدوري الإنجليزي</button>
+        <button type="button" class="league-tab-btn" data-league="FL1">🇫🇷 الدوري الفرنسي</button>
+        <button type="button" class="league-tab-btn" data-league="SA">🇮🇹 الدوري الإيطالي</button>
+        <button type="button" class="league-tab-btn" data-league="BL1">🇩🇪 الدوري الألماني</button>
+        <button type="button" class="league-tab-btn" data-league="CL">🏆 دوري أبطال أوروبا</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container main-container">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>📅 جدول المباريات الكامل</h2>
+        <div id="dateTabsContainer" class="date-tabs">
+          <button type="button" class="date-tab-btn" data-date="yesterday">أمس</button>
+          <button type="button" class="date-tab-btn active" data-date="today">اليوم</button>
+          <button type="button" class="date-tab-btn" data-date="tomorrow">الغد</button>
+        </div>
+      </div>
+      <div id="todayMatchesWidget" class="matches-widget"></div>
+      <div id="matches-list" class="matches-widget" style="margin-top: 16px;"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-main">
+        <div>
+          <strong>SPORT ZONE</strong>
+          <p>منصتك الرياضية لمتابعة أخبار كرة القدم والمباريات والنتائج.</p>
+        </div>
+        <div class="footer-links">
+          <a href="./index.html">الرئيسية</a>
+          <a href="./news.html">الأخبار</a>
+          <a href="./standings.html">الترتيب</a>
+          <a href="./privacy.html">سياسة الخصوصية</a>
+          <a href="./terms.html">الشروط والأحكام</a>
+          <a href="./about.html">من نحن</a>
+          <a href="./contact.html">اتصل بنا</a>
+        </div>
+      </div>
+      <div class="footer-bottom">© 2026 SPORT ZONE - sportzon.biz</div>
+    </div>
+  </footer>
+
+  <div id="szToast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>
