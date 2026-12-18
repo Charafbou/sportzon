@@ -1,313 +1,276 @@
 /* ==========================================
-   SPORT ZONE - Dedicated Football & Sports RSS Service
-   Using Exact Football Search Endpoint + Smart Sports Filter
-   Preserving Manual Admin Posts at Top & Standardized Image Keys
-   Dynamic 24-Hour Live News Ticker (Up to 50 Live Items)
+   SPORT ZONE - Morocco GMT+1 Timezone & Date Filter API Service
+   CORS-safe proxy first + localStorage cache + offline fallback
    ========================================== */
 
-import {
-  MOCK_TICKER_NEWS,
-  MOCK_NEWS,
-  MOCK_MATCHES,
-  MOCK_STANDINGS,
-  MOCK_VIDEOS
-} from './mockData.js';
+const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
-const STORAGE_KEY = 'sz_sports_data_v5';
-const MANUAL_POSTS_KEY = 'sz_manual_posts';
-const DEFAULT_FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80';
+const FALLBACK_MATCHES = {
+  PL: [
+    {
+      id: 'fb-pl-1',
+      league: 'PL',
+      leagueName: 'الدوري الإنجليزي الممتاز',
+      home: 'مانشستر سيتي',
+      away: 'ليفربول',
+      homeCrest: FALLBACK_CREST,
+      awayCrest: FALLBACK_CREST,
+      scoreDisplay: '17:30 GMT+1',
+      statusText: 'اليوم GMT+1',
+      dateCategory: 'today',
+      isLive: false,
+      isFinished: false
+    },
+    {
+      id: 'fb-pl-2',
+      league: 'PL',
+      leagueName: 'الدوري الإنجليزي الممتاز',
+      home: 'أرسنال',
+      away: 'تشيلسي',
+      homeCrest: FALLBACK_CREST,
+      awayCrest: FALLBACK_CREST,
+      scoreDisplay: '18:00 GMT+1',
+      statusText: 'الغد GMT+1',
+      dateCategory: 'tomorrow',
+      isLive: false,
+      isFinished: false
+    }
+  ],
+  PD: [
+    {
+      id: 'fb-pd-1',
+      league: 'PD',
+      leagueName: 'الدوري الإسباني',
+      home: 'راسينغ سانتاندر',
+      away: 'إلتشي',
+      homeCrest: FALLBACK_CREST,
+      awayCrest: FALLBACK_CREST,
+      scoreDisplay: '2 - 3',
+      statusText: 'انتهت 🏁',
+      dateCategory: 'yesterday',
+      isLive: false,
+      isFinished: true
+    }
+  ],
+  botola: [
+    {
+      id: 'fb-botola-1',
+      league: 'botola',
+      leagueName: 'البطولة المغربية',
+      home: 'الوداد الرياضي',
+      away: 'الرجاء الرياضي',
+      homeCrest: FALLBACK_CREST,
+      awayCrest: FALLBACK_CREST,
+      scoreDisplay: '20:00 GMT+1',
+      statusText: 'مباشر ⚡',
+      dateCategory: 'today',
+      isLive: true,
+      isFinished: false
+    }
+  ]
+};
 
-// DEDICATED FOOTBALL & SPORTS RSS ENDPOINT
-const RSS_API_ENDPOINT = "https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fnews.google.com%2Frss%2Fsearch%3Fq%3D%D9%83%D8%B1%D8%A9%2B%D8%A7%D9%84%D9%82%D8%AF%D9%85%26hl%3Dar%26gl%3DMA%26ceid%3DMA%3Aar";
+const FALLBACK_STANDINGS = {
+  PL: [
+    { position: 1, team: { name: 'Liverpool', crest: FALLBACK_CREST }, playedGames: 16, points: 39 },
+    { position: 2, team: { name: 'Arsenal', crest: FALLBACK_CREST }, playedGames: 16, points: 33 },
+    { position: 3, team: { name: 'Manchester City', crest: FALLBACK_CREST }, playedGames: 16, points: 30 }
+  ],
+  PD: [
+    { position: 1, team: { name: 'Barcelona', crest: FALLBACK_CREST }, playedGames: 17, points: 38 },
+    { position: 2, team: { name: 'Real Madrid', crest: FALLBACK_CREST }, playedGames: 17, points: 37 },
+    { position: 3, team: { name: 'Atletico Madrid', crest: FALLBACK_CREST }, playedGames: 17, points: 35 }
+  ]
+};
 
-const SPORTS_KEYWORDS = [
-  "كرة", "قدم", "رياضة", "نادي", "فريق", "مباراة", "دوري", "لاعب", "هدف", "كأس",
-  "أبطال", "مدريد", "برشلونة", "ليفربول", "الأهلي", "الزمالك", "صلاح", "منتخب",
-  "فيفا", "caf", "uefa", "موندو", "البريميرليج", "الليغا", "الكالتشيو", "سيتي",
-  "بايرن", "باريس", "الهلال", "النصر", "الركراكي", "تشيلسي", "أرسنال", "مانشستر"
-];
+export function getMoroccoDateString(dateObj = new Date()) {
+  try {
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Casablanca',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+    return formatter.format(dateObj);
+  } catch (e) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+}
+
+export function formatMoroccoTime(utcDateStr) {
+  if (!utcDateStr) return 'اليوم GMT+1';
+  try {
+    const d = new Date(utcDateStr);
+    if (isNaN(d.getTime())) return 'GMT+1';
+    const options = {
+      timeZone: 'Africa/Casablanca',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    };
+    const timeStr = new Intl.DateTimeFormat('ar-MA', options).format(d);
+    return `${timeStr} GMT+1`;
+  } catch (e) {
+    return 'GMT+1';
+  }
+}
+
+export function getMoroccoDateCategory(utcDateStr) {
+  if (!utcDateStr) return 'today';
+  try {
+    const matchDate = new Date(utcDateStr);
+    if (isNaN(matchDate.getTime())) return 'today';
+
+    const matchDayStr = getMoroccoDateString(matchDate);
+    const now = new Date();
+    const todayStr = getMoroccoDateString(now);
+    const yesterdayStr = getMoroccoDateString(new Date(now.getTime() - 86400000));
+    const tomorrowStr = getMoroccoDateString(new Date(now.getTime() + 86400000));
+
+    if (matchDayStr === todayStr) return 'today';
+    if (matchDayStr === yesterdayStr) return 'yesterday';
+    if (matchDayStr === tomorrowStr) return 'tomorrow';
+
+    return matchDate < now ? 'yesterday' : 'tomorrow';
+  } catch (e) {
+    return 'today';
+  }
+}
+
+function readCache(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.timestamp || (Date.now() - parsed.timestamp) > CACHE_TTL_MS) {
+      return null;
+    }
+    return parsed.data;
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeCache(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify({ timestamp: Date.now(), data }));
+  } catch (_) {}
+}
 
 export class SportsApiService {
   constructor() {
-    this.liveNewsCache = null;
-    this.lastFetchTime = 0;
-    this.data = this._loadState();
+    this.proxyBase = '/api';
+    this.standingsCache = {};
+    this.matchesCache = {};
   }
 
-  _loadState() {
-    let state = {
-      ticker: [...MOCK_TICKER_NEWS],
-      news: [...MOCK_NEWS],
-      matches: [...MOCK_MATCHES],
-      standings: MOCK_STANDINGS,
-      videos: MOCK_VIDEOS
-    };
+  async fetchLeagueStandings(leagueCode) {
+    if (!leagueCode || leagueCode === 'all' || leagueCode === 'botola') return null;
+    if (this.standingsCache[leagueCode]) return this.standingsCache[leagueCode];
 
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
+    const cacheKey = `sz_standings_${leagueCode}`;
+    const cached = readCache(cacheKey);
+    if (cached) {
+      this.standingsCache[leagueCode] = cached;
+      return cached;
+    }
+
+    try {
+      const response = await fetch(`${this.proxyBase}/standings?competition=${encodeURIComponent(leagueCode)}`);
+      if (response.ok) {
+        const json = await response.json();
+        const rows = Array.isArray(json?.table) ? json.table : json?.standings?.[0]?.table;
+        if (Array.isArray(rows) && rows.length > 0) {
+          const mapped = rows.map(row => ({
+            position: row.position,
+            team: {
+              name: row.team?.name || 'فريق',
+              crest: row.team?.crest || FALLBACK_CREST
+            },
+            playedGames: row.playedGames || 0,
+            points: row.points || 0
+          }));
+          this.standingsCache[leagueCode] = mapped;
+          writeCache(cacheKey, mapped);
+          return mapped;
+        }
+      }
+    } catch (_) {
+      // Fallback silently to avoid CORS console errors
+    }
+
+    const fallback = FALLBACK_STANDINGS[leagueCode] || FALLBACK_STANDINGS.PL;
+    this.standingsCache[leagueCode] = fallback;
+    return fallback;
+  }
+
+  async fetchLeagueMatches(leagueCode) {
+    if (!leagueCode || leagueCode === 'all') {
+      return [
+        ...(FALLBACK_MATCHES.botola || []),
+        ...(FALLBACK_MATCHES.PL || []),
+        ...(FALLBACK_MATCHES.PD || [])
+      ];
+    }
+
+    if (this.matchesCache[leagueCode]) return this.matchesCache[leagueCode];
+
+    const cacheKey = `sz_matches_${leagueCode}`;
+    const cached = readCache(cacheKey);
+    if (cached) {
+      this.matchesCache[leagueCode] = cached;
+      return cached;
+    }
+
+    if (leagueCode !== 'botola') {
       try {
-        const parsed = JSON.parse(saved);
-        state = { ...state, ...parsed };
-      } catch (e) {
-        console.error("Failed to parse localStorage data", e);
-      }
-    }
+        const response = await fetch(`${this.proxyBase}/matches?competition=${encodeURIComponent(leagueCode)}`);
+        if (response.ok) {
+          const json = await response.json();
+          if (Array.isArray(json?.matches) && json.matches.length > 0) {
+            const mapped = json.matches.map(m => {
+              const utcDate = m.utcDate;
+              const moroccoTimeStr = formatMoroccoTime(utcDate);
+              const dateCategory = getMoroccoDateCategory(utcDate);
+              const isLive = m.status === 'IN_PLAY' || m.status === 'LIVE' || m.status === 'PAUSED';
+              const isFinished = m.status === 'FINISHED';
+              const scoreDisplay = (isFinished || isLive)
+                ? `${m.score?.fullTime?.home ?? 0} - ${m.score?.fullTime?.away ?? 0}`
+                : moroccoTimeStr;
 
-    return state;
-  }
+              return {
+                id: 'api-m-' + m.id,
+                league: leagueCode,
+                leagueName: m.competition?.name || 'بطولة رياضية',
+                home: m.homeTeam?.name || 'الفريق الأرضي',
+                away: m.awayTeam?.name || 'الفريق الضيف',
+                homeCrest: m.homeTeam?.crest || FALLBACK_CREST,
+                awayCrest: m.awayTeam?.crest || FALLBACK_CREST,
+                scoreDisplay,
+                statusText: isLive ? 'مباشر ⚡' : (isFinished ? 'انتهت 🏁' : moroccoTimeStr),
+                dateCategory,
+                isLive,
+                isFinished
+              };
+            });
 
-  _getManualPosts() {
-    let posts = [];
-
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && Array.isArray(parsed.news)) {
-          posts = parsed.news.filter(n => n.isManual || (n.id && n.id.toString().startsWith('manual')));
-        }
-      }
-    } catch (e) {}
-
-    if (posts.length === 0 && this.data && Array.isArray(this.data.news)) {
-      posts = this.data.news.filter(n => n.isManual || (n.id && n.id.toString().startsWith('manual')));
-    }
-
-    return posts.map(post => {
-      const img = post.image || post.imageUrl || post.img || post.thumbnail || DEFAULT_FALLBACK_IMAGE;
-      const link = post.sourceUrl || post.link || post.url || '#';
-      return {
-        ...post,
-        image: img,
-        imageUrl: img,
-        img: img,
-        sourceUrl: link,
-        link: link,
-        url: link,
-        isManual: true
-      };
-    });
-  }
-
-  _saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
-    } catch (e) {}
-  }
-
-  _isSportsRelated(title, summary) {
-    const text = (title + " " + summary).toLowerCase();
-    return SPORTS_KEYWORDS.some(kw => text.includes(kw));
-  }
-
-  async fetchLiveSportsNews() {
-    const manualPosts = this._getManualPosts();
-
-    if (this.liveNewsCache && (Date.now() - this.lastFetchTime < 120000)) {
-      const manualIds = new Set(manualPosts.map(m => m.id));
-      const filteredCache = this.liveNewsCache.filter(n => !manualIds.has(n.id));
-      return [...manualPosts, ...filteredCache];
-    }
-
-    try {
-      const response = await fetch(RSS_API_ENDPOINT);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const json = await response.json();
-
-      if (json && json.status === 'ok' && Array.isArray(json.items) && json.items.length > 0) {
-        const fallbackFootballImages = [
-          "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80",
-          "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=80",
-          "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80",
-          "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80",
-          "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?auto=format&fit=crop&w=800&q=80"
-        ];
-
-        const sportsItems = json.items.filter(item => 
-          this._isSportsRelated(item.title || "", item.description || "")
-        );
-
-        const itemsToUse = sportsItems.length > 0 ? sportsItems : json.items;
-
-        const curatedNews = itemsToUse.map((item, index) => {
-          let rawUrl = item.image || item.imageUrl || item.img || item.thumbnail || (item.enclosure && item.enclosure.link);
-          if (!rawUrl || typeof rawUrl !== 'string' || rawUrl.trim() === '' || rawUrl.includes('placeholder')) {
-            rawUrl = fallbackFootballImages[index % fallbackFootballImages.length];
+            this.matchesCache[leagueCode] = mapped;
+            writeCache(cacheKey, mapped);
+            return mapped;
           }
-
-          const rawDescription = item.description || item.content || "";
-          const cleanDesc = rawDescription.replace(/<[^>]*>?/gm, '').trim();
-          const sourceName = item.author || (json.feed && json.feed.title) || "أخبار كرة القدم والرياضة";
-          const linkUrl = item.link || "#";
-
-          return {
-            id: 'sports-rss-' + index + '-' + Date.now(),
-            title: item.title,
-            summary: cleanDesc ? (cleanDesc.length > 150 ? cleanDesc.slice(0, 150) + '...' : cleanDesc) : item.title,
-            content: cleanDesc || item.title,
-            category: "كرة القدم والرياضة",
-            categorySlug: "premier",
-            image: rawUrl,
-            imageUrl: rawUrl,
-            img: rawUrl,
-            author: sourceName,
-            pubDate: item.pubDate,
-            date: this._formatArabicDate(item.pubDate),
-            readTime: "3 دقائق",
-            views: Math.floor(Math.random() * 14000) + 4000,
-            sourceUrl: linkUrl,
-            link: linkUrl,
-            url: linkUrl,
-            isHero: index === 0 && manualPosts.length === 0,
-            isTrending: index < 4,
-            isMostRead: index < 5,
-            comments: []
-          };
-        });
-
-        this.liveNewsCache = curatedNews;
-        this.lastFetchTime = Date.now();
-
-        const manualIds = new Set(manualPosts.map(m => m.id));
-        const filteredCurated = curatedNews.filter(n => !manualIds.has(n.id));
-        
-        const hasManualHero = manualPosts.some(m => m.isHero);
-        if (hasManualHero) {
-          filteredCurated.forEach(n => n.isHero = false);
         }
-
-        const merged = [...manualPosts, ...filteredCurated];
-        this.data.news = merged;
-        this._saveState();
-
-        return merged;
+      } catch (_) {
+        // Fallback silently to avoid CORS console errors
       }
-    } catch (error) {
-      console.warn("Live Dedicated Sports RSS Fetching error, using Fallback Data safely:", error);
     }
 
-    const currentNews = this.data.news && this.data.news.length > 0 ? this.data.news : MOCK_NEWS;
-    const manualIds = new Set(manualPosts.map(m => m.id));
-    const filteredCurrent = currentNews.filter(n => !manualIds.has(n.id));
-    return [...manualPosts, ...filteredCurrent];
-  }
-
-  // شريط الأخبار الحية بسقف يصل إلى 50 خبراً لآخر 24 ساعة
-  async getTickerNews() {
-    try {
-      const liveNews = await this.fetchLiveSportsNews();
-      if (Array.isArray(liveNews) && liveNews.length > 0) {
-        const now = Date.now();
-        const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
-
-        const recent24hNews = liveNews.filter(item => {
-          if (item.isManual) return true;
-          if (item.pubDate) {
-            const time = new Date(item.pubDate).getTime();
-            if (!isNaN(time)) {
-              return (now - time) <= TWENTY_FOUR_HOURS_MS;
-            }
-          }
-          return true;
-        });
-
-        // سقف 50 خبراً
-        const titles = (recent24hNews.length > 0 ? recent24hNews : liveNews)
-          .slice(0, 50)
-          .map(item => item.title.replace(/\s*-\s*[^-]+$/, '').trim());
-
-        return titles;
-      }
-    } catch (err) {
-      console.warn("Error fetching ticker news:", err);
-    }
-
-    return this.data.ticker && this.data.ticker.length > 0 ? this.data.ticker : MOCK_TICKER_NEWS;
-  }
-
-  _formatArabicDate(dateString) {
-    if (!dateString) return "اليوم";
-    try {
-      const pub = new Date(dateString);
-      if (isNaN(pub.getTime())) return "اليوم";
-      
-      const now = new Date();
-      const diffMs = now - pub;
-      const diffMin = Math.floor(diffMs / (1000 * 60));
-
-      if (diffMin < 60) {
-        return `منذ ${Math.max(diffMin, 2)} دقيقة`;
-      }
-      
-      const diffHours = Math.floor(diffMin / 60);
-      if (diffHours < 24) {
-        return `منذ ${diffHours} ساعات`;
-      }
-
-      const options = { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
-      return pub.toLocaleDateString('ar-EG', options);
-    } catch (e) {
-      return "اليوم";
-    }
-  }
-
-  async getHeroArticle() {
-    const news = await this.getNews();
-    return news.find(n => n.isHero) || news[0];
-  }
-
-  async getNews(categorySlug = null) {
-    const liveNews = await this.fetchLiveSportsNews();
-    if (!categorySlug || categorySlug === 'all' || categorySlug === 'home') {
-      return liveNews;
-    }
-    return liveNews.filter(n => n.categorySlug === categorySlug || (n.category && n.category.includes(categorySlug)));
-  }
-
-  async getArticleById(id) {
-    const news = await this.getNews();
-    return news.find(n => n.id === id) || news[0];
-  }
-
-  async getMatches(filter = {}) {
-    let result = [...this.data.matches];
-    if (filter.status) {
-      result = result.filter(m => m.status === filter.status);
-    }
-    return result;
-  }
-
-  async getMatchById(id) {
-    return this.data.matches.find(m => m.id === id) || this.data.matches[0];
-  }
-
-  async getStandings(leagueKey = 'premier') {
-    return this.data.standings[leagueKey] || this.data.standings['premier'];
-  }
-
-  async getMostReadNews() {
-    const news = await this.getNews();
-    return news.slice(0, 5);
-  }
-
-  async getVideos() {
-    return this.data.videos;
-  }
-
-  async search(query) {
-    const news = await this.getNews();
-    if (!query || query.trim() === '') return { news: [], teams: [], players: [] };
-    const q = query.trim().toLowerCase();
-    
-    const matchedNews = news.filter(n => 
-      n.title.toLowerCase().includes(q) || 
-      n.summary.toLowerCase().includes(q)
-    );
-
-    return { news: matchedNews, teams: [], players: [] };
+    const fallback = FALLBACK_MATCHES[leagueCode] || FALLBACK_MATCHES.PL;
+    this.matchesCache[leagueCode] = fallback;
+    return fallback;
   }
 }
 
