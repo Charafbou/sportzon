@@ -23,9 +23,9 @@
     PD: [{ position: 1, team: { name: 'برشلونة', crest: FALLBACK_CREST }, playedGames: 17, points: 38 }, { position: 2, team: { name: 'ريال مدريد', crest: FALLBACK_CREST }, playedGames: 17, points: 37 }]
   };
   const FALLBACK_MATCHES = [
-    { id: 'm6', league: 'botola', leagueName: 'البطولة المغربية', home: 'الوداد الرياضي', away: 'الرجاء الرياضي', scoreDisplay: '20:00 GMT+1', statusText: 'مباشر ⚡', dateCategory: 'today', isLive: true, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST },
-    { id: 'm7', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'مانشستر سيتي', away: 'ليفربول', scoreDisplay: '17:30 GMT+1', statusText: 'اليوم GMT+1', dateCategory: 'today', homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST },
-    { id: 'm10', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'أرسنال', away: 'تشيلسي', scoreDisplay: '18:00 GMT+1', statusText: 'الغد GMT+1', dateCategory: 'tomorrow', homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST }
+    { id: 'm6', league: 'botola', leagueName: 'البطولة المغربية', home: 'الوداد الرياضي', away: 'الرجاء الرياضي', scoreDisplay: '20:00 GMT', statusText: 'مباشر ⚡', date: utcDate(0), dateCategory: 'today', kickoff: `${utcDate(0)}T20:00:00.000Z`, isLive: true, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST },
+    { id: 'm7', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'مانشستر سيتي', away: 'ليفربول', scoreDisplay: '17:30 GMT', statusText: 'اليوم GMT', date: utcDate(0), dateCategory: 'today', kickoff: `${utcDate(0)}T17:30:00.000Z`, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST },
+    { id: 'm10', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'أرسنال', away: 'تشيلسي', scoreDisplay: '18:00 GMT', statusText: 'الغد GMT', date: utcDate(1), dateCategory: 'tomorrow', kickoff: `${utcDate(1)}T18:00:00.000Z`, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST }
   ];
 
   const state = { activeLeague: 'all', selectedDateFilter: 'today', searchQuery: '', activeSingleArticleId: null };
@@ -58,9 +58,9 @@
     });
   }
 
-  function moroccoDate(offsetDays) {
+  function utcDate(offsetDays) {
     const date = new Date(Date.now() + offsetDays * 86400000);
-    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
     const part = type => parts.find(item => item.type === type).value;
     return `${part('year')}-${part('month')}-${part('day')}`;
   }
@@ -71,34 +71,36 @@
       position: Number(row.position) || index + 1,
       team: { name: row.team?.name || 'فريق', crest: row.team?.crest || FALLBACK_CREST },
       playedGames: Number(row.playedGames) || 0,
-      points: Number(row.points) || 0
-    }));
+      points: Number(row.points) || 0,
+      gf: Number(row.goalsFor) || 0,
+      ga: Number(row.goalsAgainst) || 0
+    })).sort((a, b) => (b.points - a.points) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
   }
 
   function normalizeMatches(payload, league) {
     return (Array.isArray(payload?.matches) ? payload.matches : []).map(match => {
       const kickoff = new Date(match.utcDate);
-      const dateString = Number.isNaN(kickoff.getTime()) ? '' : new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(kickoff);
-      const dateCategory = dateString === moroccoDate(0) ? 'today' : dateString === moroccoDate(-1) ? 'yesterday' : 'tomorrow';
+      const dateString = Number.isNaN(kickoff.getTime()) ? '' : new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(kickoff);
+      const dateCategory = dateString === utcDate(0) ? 'today' : dateString === utcDate(-1) ? 'yesterday' : dateString === utcDate(1) ? 'tomorrow' : '';
       const live = ['IN_PLAY', 'LIVE', 'PAUSED'].includes(match.status);
       const finished = match.status === 'FINISHED';
       const homeScore = match.score?.fullTime?.home ?? match.score?.regularTime?.home ?? match.score?.halfTime?.home;
       const awayScore = match.score?.fullTime?.away ?? match.score?.regularTime?.away ?? match.score?.halfTime?.away;
-      const time = Number.isNaN(kickoff.getTime()) ? 'اليوم GMT+1' : `${new Intl.DateTimeFormat('ar-MA', { timeZone: 'Africa/Casablanca', hour: '2-digit', minute: '2-digit', hour12: false }).format(kickoff)} GMT+1`;
+      const time = Number.isNaN(kickoff.getTime()) ? 'اليوم GMT' : `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }).format(kickoff)} GMT`;
       return {
         id: `api-${match.id}`, league, leagueName: match.competition?.name || LEAGUE_NAMES[league],
-        home: match.homeTeam?.name || 'الفريق الأرضي', away: match.awayTeam?.name || 'الفريق الضيف',
+        home: match.homeTeam?.name || 'فريق غير محدد', away: match.awayTeam?.name || 'فريق غير محدد',
         homeCrest: match.homeTeam?.crest || FALLBACK_CREST, awayCrest: match.awayTeam?.crest || FALLBACK_CREST,
         scoreDisplay: (live || finished) && homeScore != null && awayScore != null ? `${homeScore} - ${awayScore}` : time,
         statusText: live ? 'مباشر ⚡' : finished ? 'انتهت 🏁' : time,
-        dateCategory, isLive: live, isFinished: finished
+        date: dateString, kickoff: Number.isNaN(kickoff.getTime()) ? '' : kickoff.toISOString(), dateCategory, isLive: live, isFinished: finished
       };
-    });
+    }).sort((a, b) => (a.kickoff || '').localeCompare(b.kickoff || ''));
   }
 
   function fetchLeagueMatches(league) {
-    const from = moroccoDate(-1);
-    const to = moroccoDate(1);
+    const from = utcDate(-1);
+    const to = utcDate(1);
     const url = `/api/sports?type=matches&league=${encodeURIComponent(league)}&dateFrom=${from}&dateTo=${to}`;
     return cachedFetch(`sz_api_matches_${league}_${from}_${to}`, url).then(payload => normalizeMatches(payload, league));
   }
@@ -129,12 +131,15 @@
   }
 
   function filteredMatches() {
-    return matches.filter(match => (!state.selectedDateFilter || match.dateCategory === state.selectedDateFilter) && (state.activeLeague === 'all' || match.league === state.activeLeague));
+    const selectedDate = state.selectedDateFilter === 'yesterday' ? utcDate(-1) : state.selectedDateFilter === 'tomorrow' ? utcDate(1) : utcDate(0);
+    return matches
+      .filter(match => match.date === selectedDate && (state.activeLeague === 'all' || match.league === state.activeLeague))
+      .sort((a, b) => (a.kickoff || '').localeCompare(b.kickoff || ''));
   }
 
   function renderMatches() {
     const list = filteredMatches();
-    const empty = '<div class="text-center py-6 text-gray-400 text-xs font-bold">لا توجد مباريات مجدولة لهذا الدوري</div>';
+    const empty = '<div class="text-center py-6 text-gray-400 text-xs font-bold">لا توجد مباريات مبرمجة اليوم</div>';
     const ticker = document.getElementById('tickerMatchesContainer');
     const widget = document.getElementById('todayMatchesWidget');
     if (ticker) ticker.innerHTML = list.length ? list.map(match => `<button type="button" onclick="window.openMatchModal('${escapeHTML(match.id)}')" class="shrink-0 flex items-center gap-2 px-3 py-2 text-xs"><span>${escapeHTML(match.home)}</span><b class="text-sky-400">${escapeHTML(match.scoreDisplay)}</b><span>${escapeHTML(match.away)}</span></button>`).join('') : empty;
@@ -146,8 +151,12 @@
     const title = document.getElementById('currentLeagueStandingsTitle');
     if (title) title.textContent = LEAGUE_NAMES[state.activeLeague] || LEAGUE_NAMES.all;
     if (!container) return;
-    const rows = standings[state.activeLeague] || standings.all || [];
-    container.innerHTML = rows.length ? rows.map((row, index) => `<div class="p-2.5 rounded-xl bg-[#131e2b] flex items-center justify-between text-xs"><div class="flex items-center gap-2.5"><span class="w-5 text-center font-black text-gray-400">${row.position || index + 1}</span><img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" class="w-8 h-8 object-contain" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'"><span class="font-extrabold text-white truncate max-w-[110px]">${escapeHTML(row.team?.name || 'فريق')}</span></div><div class="flex items-center gap-4 font-bold"><span class="w-8 text-center text-gray-400">${Number(row.playedGames) || 0}</span><span class="w-8 text-center text-sky-400">${Number(row.points) || 0}</span></div></div>`).join('') : '<p class="py-4 text-center text-xs text-gray-400">لا تتوفر بيانات الترتيب حالياً.</p>';
+    const rows = (standings[state.activeLeague] || standings.all || []).slice().sort((a, b) =>
+      (Number(b.points) - Number(a.points)) ||
+      ((Number(b.gf) - Number(b.ga)) - (Number(a.gf) - Number(a.ga))) ||
+      (Number(b.gf) - Number(a.gf))
+    ).map((row, index) => ({ ...row, position: index + 1 }));
+    container.innerHTML = rows.length ? rows.map((row, index) => `<div class="p-2.5 rounded-xl bg-[#131e2b] flex items-center justify-between text-xs"><div class="flex items-center gap-2.5"><span class="w-5 text-center font-black text-gray-400">${row.position || index + 1}</span><img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" class="team-logo" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'"><span class="font-extrabold text-white truncate max-w-[110px]">${escapeHTML(row.team?.name || 'فريق غير محدد')}</span></div><div class="flex items-center gap-4 font-bold"><span class="w-8 text-center text-gray-400">${Number(row.playedGames) || 0}</span><span class="w-8 text-center text-sky-400">${Number(row.points) || 0}</span></div></div>`).join('') : '<p class="py-4 text-center text-xs text-gray-400">لا تتوفر بيانات الترتيب حالياً.</p>';
   }
 
   function articleClick(item) { return `window.handleReadArticle('${escapeHTML(item.id)}', ${item.sourceUrl ? `'${escapeHTML(item.sourceUrl)}'` : 'null'})`; }

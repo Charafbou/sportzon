@@ -1,5 +1,5 @@
 /* ==========================================
-   SPORT ZONE - Morocco GMT+1 Timezone & Date Filter API Service
+   SPORT ZONE - GMT/UTC Timezone & Date Filter API Service
    CORS-safe proxy first + localStorage cache + offline fallback
    ========================================== */
 
@@ -16,8 +16,8 @@ const FALLBACK_MATCHES = {
       away: 'ليفربول',
       homeCrest: FALLBACK_CREST,
       awayCrest: FALLBACK_CREST,
-      scoreDisplay: '17:30 GMT+1',
-      statusText: 'اليوم GMT+1',
+      scoreDisplay: '17:30 GMT',
+      statusText: 'اليوم GMT',
       dateCategory: 'today',
       isLive: false,
       isFinished: false
@@ -30,8 +30,8 @@ const FALLBACK_MATCHES = {
       away: 'تشيلسي',
       homeCrest: FALLBACK_CREST,
       awayCrest: FALLBACK_CREST,
-      scoreDisplay: '18:00 GMT+1',
-      statusText: 'الغد GMT+1',
+      scoreDisplay: '18:00 GMT',
+      statusText: 'الغد GMT',
       dateCategory: 'tomorrow',
       isLive: false,
       isFinished: false
@@ -62,7 +62,7 @@ const FALLBACK_MATCHES = {
       away: 'الرجاء الرياضي',
       homeCrest: FALLBACK_CREST,
       awayCrest: FALLBACK_CREST,
-      scoreDisplay: '20:00 GMT+1',
+      scoreDisplay: '20:00 GMT',
       statusText: 'مباشر ⚡',
       dateCategory: 'today',
       isLive: true,
@@ -84,10 +84,10 @@ const FALLBACK_STANDINGS = {
   ]
 };
 
-export function getMoroccoDateString(dateObj = new Date()) {
+export function getGmtDateString(dateObj = new Date()) {
   try {
     const formatter = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Africa/Casablanca',
+      timeZone: 'UTC',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit'
@@ -101,35 +101,35 @@ export function getMoroccoDateString(dateObj = new Date()) {
   }
 }
 
-export function formatMoroccoTime(utcDateStr) {
-  if (!utcDateStr) return 'اليوم GMT+1';
+export function formatGmtTime(utcDateStr) {
+  if (!utcDateStr) return 'اليوم GMT';
   try {
     const d = new Date(utcDateStr);
-    if (isNaN(d.getTime())) return 'GMT+1';
+    if (isNaN(d.getTime())) return 'GMT';
     const options = {
-      timeZone: 'Africa/Casablanca',
+      timeZone: 'UTC',
       hour: '2-digit',
       minute: '2-digit',
       hour12: false
     };
     const timeStr = new Intl.DateTimeFormat('ar-MA', options).format(d);
-    return `${timeStr} GMT+1`;
+    return `${timeStr} GMT`;
   } catch (e) {
-    return 'GMT+1';
+    return 'GMT';
   }
 }
 
-export function getMoroccoDateCategory(utcDateStr) {
+export function getGmtDateCategory(utcDateStr) {
   if (!utcDateStr) return 'today';
   try {
     const matchDate = new Date(utcDateStr);
     if (isNaN(matchDate.getTime())) return 'today';
 
-    const matchDayStr = getMoroccoDateString(matchDate);
+    const matchDayStr = getGmtDateString(matchDate);
     const now = new Date();
-    const todayStr = getMoroccoDateString(now);
-    const yesterdayStr = getMoroccoDateString(new Date(now.getTime() - 86400000));
-    const tomorrowStr = getMoroccoDateString(new Date(now.getTime() + 86400000));
+    const todayStr = getGmtDateString(now);
+    const yesterdayStr = getGmtDateString(new Date(now.getTime() - 86400000));
+    const tomorrowStr = getGmtDateString(new Date(now.getTime() + 86400000));
 
     if (matchDayStr === todayStr) return 'today';
     if (matchDayStr === yesterdayStr) return 'yesterday';
@@ -234,8 +234,8 @@ export class SportsApiService {
           if (Array.isArray(json?.matches) && json.matches.length > 0) {
             const mapped = json.matches.map(m => {
               const utcDate = m.utcDate;
-              const moroccoTimeStr = formatMoroccoTime(utcDate);
-              const dateCategory = getMoroccoDateCategory(utcDate);
+              const moroccoTimeStr = formatGmtTime(utcDate);
+              const dateCategory = getGmtDateCategory(utcDate);
               const isLive = m.status === 'IN_PLAY' || m.status === 'LIVE' || m.status === 'PAUSED';
               const isFinished = m.status === 'FINISHED';
               const scoreDisplay = (isFinished || isLive)
@@ -246,8 +246,8 @@ export class SportsApiService {
                 id: 'api-m-' + m.id,
                 league: leagueCode,
                 leagueName: m.competition?.name || 'بطولة رياضية',
-                home: m.homeTeam?.name || 'الفريق الأرضي',
-                away: m.awayTeam?.name || 'الفريق الضيف',
+                home: m.homeTeam?.name || 'فريق غير محدد',
+                away: m.awayTeam?.name || 'فريق غير محدد',
                 homeCrest: m.homeTeam?.crest || FALLBACK_CREST,
                 awayCrest: m.awayTeam?.crest || FALLBACK_CREST,
                 scoreDisplay,

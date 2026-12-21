@@ -1,7 +1,7 @@
 /* ==========================================
-   SPORT ZONE - Morocco GMT+1 Accurate Date Filter & API Integration Bundle (v2026_DATE_FIX_v2)
+   SPORT ZONE - GMT Accurate Date Filter & API Integration Bundle (v2026_DATE_FIX_v2)
    API Key: eba4f3dbffff48ff8dd42b3a8f11793b
-   Morocco Timezone: GMT+1 (Africa/Casablanca)
+   Timezone: GMT (UTC)
    1. Accurate UTC to Morocco YYYY-MM-DD Date Conversion & Categorization (today / yesterday / tomorrow)
    2. Clean Empty Message ("لا توجد مباريات مجدولة اليوم لهذا الدوري") when zero matches exist for date/league
    3. Real League Mapping (PL, PD, SA, BL1, FL1, CL, botola) with X-Auth-Token API Key
@@ -60,11 +60,11 @@
   })();
 
   /* =========================================================
-     2. ACCURATE MOROCCO GMT+1 DATE & TIME FORMATTERS
+     2. ACCURATE GMT DATE & TIME FORMATTERS
      ========================================================= */
   function getMoroccoDateString(dateObj = new Date()) {
     try {
-      const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' });
+      const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' });
       return formatter.format(dateObj); // YYYY-MM-DD
     } catch (e) {
       const y = dateObj.getFullYear();
@@ -75,15 +75,15 @@
   }
 
   function formatMoroccoTime(utcDateStr) {
-    if (!utcDateStr) return 'اليوم GMT+1';
+    if (!utcDateStr) return 'اليوم GMT';
     try {
       const d = new Date(utcDateStr);
-      if (isNaN(d.getTime())) return 'GMT+1';
-      const options = { timeZone: 'Africa/Casablanca', hour: '2-digit', minute: '2-digit', hour12: false };
+      if (isNaN(d.getTime())) return 'GMT';
+      const options = { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false };
       const timeStr = new Intl.DateTimeFormat('ar-MA', options).format(d);
-      return `${timeStr} GMT+1`;
+      return `${timeStr} GMT`;
     } catch (e) {
-      return 'GMT+1';
+      return 'GMT';
     }
   }
 
@@ -206,10 +206,10 @@
     { id: 'm2', league: 'saudi', leagueName: 'دوري روشن', home: 'الهلال', away: 'الخليج', scoreDisplay: '5 - 1', statusText: 'انتهت 🏁', dateCategory: 'yesterday', isFinished: true, homeCrest: 'https://upload.wikimedia.org/wikipedia/en/a/a9/Al_Hilal_SFC_logo.svg', awayCrest: FALLBACK_CREST, stadium: 'المملكة أرينا' },
 
     // Today
-    { id: 'm6', league: 'botola', leagueName: 'البطولة المغربية', home: 'الوداد الرياضي', away: 'الرجاء الرياضي', scoreDisplay: '20:00 GMT+1', statusText: 'مباشر ⚡', dateCategory: 'today', isLive: true, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST, stadium: 'مركب محمد الخامس' },
+    { id: 'm6', league: 'botola', leagueName: 'البطولة المغربية', home: 'الوداد الرياضي', away: 'الرجاء الرياضي', scoreDisplay: '20:00 GMT', statusText: 'مباشر ⚡', dateCategory: 'today', isLive: true, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST, stadium: 'مركب محمد الخامس' },
 
     // Tomorrow
-    { id: 'm10', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'أرسنال', away: 'تشيلسي', scoreDisplay: '18:00 GMT+1', statusText: 'الغد GMT+1', dateCategory: 'tomorrow', homeCrest: 'https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg', awayCrest: FALLBACK_CREST, stadium: 'ملعب الإمارات' }
+    { id: 'm10', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'أرسنال', away: 'تشيلسي', scoreDisplay: '18:00 GMT', statusText: 'الغد GMT', dateCategory: 'tomorrow', homeCrest: 'https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg', awayCrest: FALLBACK_CREST, stadium: 'ملعب الإمارات' }
   ];
 
   // Application State
@@ -297,8 +297,8 @@
               id: 'api-m-' + m.id,
               league: leagueCode,
               leagueName: m.competition?.name || 'بطولة رياضية',
-              home: m.homeTeam?.name || 'الفريق الأرضي',
-              away: m.awayTeam?.name || 'الفريق الضيف',
+              home: m.homeTeam?.name || 'فريق غير محدد',
+              away: m.awayTeam?.name || 'فريق غير محدد',
               homeCrest: m.homeTeam?.crest || FALLBACK_CREST,
               awayCrest: m.awayTeam?.crest || FALLBACK_CREST,
               scoreDisplay: scoreDisplay,
@@ -351,7 +351,7 @@
               category: item.category || 'خبر حصري ✍️',
               readTime: item.readTime || 'قراءة 3 دقائق',
               author: item.author || 'إدارة SPORT ZONE',
-              date: item.date || 'اليوم GMT+1',
+              date: item.date || 'اليوم GMT',
               image: item.image || item.imageUrl || item.img || DEFAULT_FALLBACK_IMAGE,
               sourceUrl: item.sourceUrl || '',
               isManual: true,
@@ -639,7 +639,7 @@
         <span class="text-lg font-black text-sky-400/80 group-hover:text-sky-300">0${idx + 1}</span>
         <div class="space-y-1 min-w-0">
           <h4 class="text-xs font-bold text-gray-200 group-hover:text-sky-300 line-clamp-2 leading-relaxed">${escapeHTML(item.title)}</h4>
-          <span class="text-[10px] text-gray-400 block">⏱ ${escapeHTML(item.date || 'اليوم GMT+1')}</span>
+          <span class="text-[10px] text-gray-400 block">⏱ ${escapeHTML(item.date || 'اليوم GMT')}</span>
         </div>
       </div>
     `).join('');
@@ -724,7 +724,7 @@
     container.innerHTML = subNews.map(item => {
       const itemImg = resolveImage(item);
       const itemCategory = item.category || "خبر حصري ✍️";
-      const itemDate = item.date || "اليوم GMT+1";
+      const itemDate = item.date || "اليوم GMT";
       const itemSourceUrl = item.sourceUrl ? item.sourceUrl : '';
 
       return `
@@ -791,7 +791,7 @@
     const articleTitle = article.title || "خبر رياضي";
     const articleImg = resolveImage(article);
     const articleCategory = article.category || "أخبار رياضية";
-    const articleDate = article.date || article.readTime || "اليوم GMT+1";
+    const articleDate = article.date || article.readTime || "اليوم GMT";
     const articleAuthor = article.author || "فريق التحرير - SPORT ZONE";
     const rawContent = article.content || article.summary || articleTitle;
 

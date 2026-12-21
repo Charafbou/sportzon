@@ -1,0 +1,183 @@
+/* ==========================================
+   SPORT ZONE - Senior Sports UI/UX Architecture (Elbotola.com Redesign v2026)
+   Domain: sportzon.biz • Official Email: contact@sportzon.biz
+   Elbotola-style Top Match Carousel Strip & Responsive Multi-Column Grid
+   ========================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap');
+
+:root {
+  --bg-dark: #0d151f;
+  --bg-navy: #131e2b;
+  --bg-card: #1b2a3a;
+  --bg-row: #182535;
+  --panel-bg: rgba(19, 30, 43, 0.95);
+  --border-color: rgba(255, 255, 255, 0.09);
+  --brand-cyan: #00b4d8;
+  --brand-blue: #0077b6;
+  --brand-green: #22c55e;
+  --brand-neon: #00ff87;
+  --text-main: #f3f4f6;
+  --text-muted: #9ca3af;
+}
+
+body {
+  font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  direction: rtl;
+  text-align: right;
+}
+
+/* Ensure Pointer Events & Cursor across interactive elements */
+button, a, [role="button"], .cursor-pointer {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+/* Scrollbar Hide */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Strict Team Logo & Crest Sizing Constraints */
+.team-logo,
+.team-crest,
+.match-logo,
+.ticker-logo,
+img.team-logo,
+img.crest-icon,
+img[alt*="logo"],
+img[alt*="crest"] {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+#standingsTableBody img,
+#tickerMatchesContainer img,
+#todayMatchesWidget img,
+#match-details-modal img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Consistent banner and match-card image proportions */
+.banner,
+.hero-banner,
+.match-card-image,
+.match-card img,
+.match-row-item img:not(.team-logo):not(.team-crest):not(.match-logo) {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+
+/* ELBOTOLA TOP MATCH CAROUSEL STRIP */
+.elbotola-match-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.6rem 1rem;
+  background-color: #131e2b;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.match-carousel-card {
+  flex: 0 0 auto;
+  background: #1b2a3a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 0.4rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 125px;
+  transition: all 0.2s ease;
+}
+.match-carousel-card:hover {
+  border-color: #00b4d8;
+  background: #213346;
+  transform: translateY(-1px);
+}
+
+/* Play Button Overlay for Video Thumbnails (Elbotola Style) */
+.video-play-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 1.2rem;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+  transition: all 0.25s ease;
+}
+.group:hover .video-play-overlay {
+  background: #00b4d8;
+  border-color: #00b4d8;
+  scale: 1.1;
+  color: #000000;
+}
+
+/* Glassmorphism Panels */
+.glass-panel {
+  background: var(--panel-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+}
+
+/* Match Row Items */
+.match-row-item {
+  background-color: #1b2a3a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  transition: all 0.2s ease;
+}
+.match-row-item:hover {
+  background-color: #223447;
+  border-color: rgba(0, 180, 216, 0.4);
+}
+
+/* Date Tab Buttons */
+.date-tab-btn {
+  padding: 0.45rem 1rem;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.78rem;
+  transition: all 0.2s ease;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: #1b2a3a;
+  color: #9ca3af;
+}
+.date-tab-btn.active {
+  background-color: #00b4d8;
+  color: #071521;
+  border-color: #38bdf8;
+  box-shadow: 0 4px 12px rgba(0, 180, 216, 0.3);
+}
+
+img {
+  referrerpolicy: no-referrer;
+}

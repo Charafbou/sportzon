@@ -1,527 +1,343 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <!-- Primary SEO Meta Tags -->
+  <title>SPORT ZONE | المنصة الرياضية العربية الأولى - sportzon.biz</title>
+  <meta name="title" content="SPORT ZONE | المنصة الرياضية العربية الأولى - sportzon.biz" />
+  <meta name="description" content="تغطية رياضية احترافية شاملة لأحدث أخبار كرة القدم، نتائج مباريات اليوم المباشرة، ترتيب الدوريات والإحصائيات، وسوق الميركاتو على sportzon.biz." />
+  <meta name="keywords" content="رياضة, أخبار الرياضة, مباريات اليوم, نتائج مباشرة, ترتيب الدوريات, الميركاتو, محمد صلاح, ريال مدريد, دوري أبطال أوروبا, الدوري الإنجليزي, sportzon.biz" />
+  <meta name="robots" content="index, follow" />
 
-  <title>SPORT ZONE | أخبار الرياضة ومباريات اليوم</title>
+  <!-- Open Graph / Facebook / WhatsApp -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://sportzon.biz/" />
+  <meta property="og:title" content="SPORT ZONE | تغطية رياضية مباشرة ومحدثة - sportzon.biz" />
+  <meta property="og:description" content="موقع سبورت زون الرياضي، منصتك الأولى لمتابعة كافة المباريات والأخبار الحصرية." />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80" />
 
-  <meta name="description"
-        content="SPORT ZONE - أخبار كرة القدم، مباريات اليوم، النتائج المباشرة وترتيب أهم الدوريات العالمية والبطولة المغربية.">
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>" />
 
-  <meta name="keywords"
-        content="رياضة, كرة القدم, مباريات اليوم, البطولة المغربية, الدوري الإسباني, الدوري الإنجليزي, الدوري الإيطالي, الدوري الألماني, الدوري الفرنسي, دوري أبطال أوروبا">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['class', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              green: '#10b981',
+              neon: '#00ff87',
+              dark: '#0b0f19'
+            }
+          }
+        }
+      }
+    }
+  </script>
 
-  <meta name="robots" content="index,follow">
-  <link rel="canonical" href="https://sportzon.biz/">
+  <!-- Custom Design System CSS -->
+  <link rel="stylesheet" href="./css/styles.css" />
 
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="SPORT ZONE">
-  <meta property="og:title" content="SPORT ZONE | أخبار الرياضة">
-  <meta property="og:description"
-        content="آخر أخبار كرة القدم ونتائج وترتيب المباريات والدوريات.">
-  <meta property="og:url" content="https://sportzon.biz/">
-  <meta property="og:image"
-        content="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80">
-
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="SPORT ZONE | أخبار الرياضة">
-  <meta name="twitter:description"
-        content="آخر أخبار كرة القدم ونتائج وترتيب المباريات والدوريات.">
-
-  <link rel="icon"
-        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap"
-        rel="stylesheet">
-
-  <link rel="stylesheet" href="./css/style.css">
+  <!-- Structured Data JSON-LD for SEO -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "NewsMediaOrganization",
+    "name": "SPORT ZONE",
+    "url": "https://sportzon.biz/",
+    "logo": "https://sportzon.biz/logo.png"
+  }
+  </script>
 </head>
+<body class="bg-[#0d151f] text-gray-100 antialiased selection:bg-sky-500 selection:text-black min-h-screen flex flex-col">
 
-<body data-page="home">
-
-<!-- =====================================================
-     TOP BAR
-===================================================== -->
-
-<div class="top-bar">
-
-  <div class="container top-bar-inner">
-
-    <div class="top-left">
-
-      <span class="live-indicator">
-        <span class="live-dot"></span>
-        LIVE
-      </span>
-
-      <span class="morocco-time">
-        🇲🇦 توقيت المغرب GMT+1
-      </span>
-
-    </div>
-
-    <div class="top-right">
-
-      <div class="mini-leagues" aria-label="اختصار الدوريات">
-
-        <button type="button" data-league="botola" title="البطولة برو">🇲🇦</button>
-        <button type="button" data-league="PD" title="الدوري الإسباني">🇪🇸</button>
-        <button type="button" data-league="PL" title="الدوري الإنجليزي">🏴</button>
-        <button type="button" data-league="SA" title="الدوري الإيطالي">🇮🇹</button>
-        <button type="button" data-league="BL1" title="الدوري الألماني">🇩🇪</button>
-        <button type="button" data-league="FL1" title="الدوري الفرنسي">🇫🇷</button>
-        <button type="button" data-league="CL" title="دوري أبطال أوروبا">🏆</button>
-
-      </div>
-
-      <div class="search-wrapper">
-
-        <input
-          id="searchInput"
-          type="search"
-          autocomplete="off"
-          aria-label="ابحث عن خبر"
-          placeholder="ابحث عن خبر..."
-        >
-
-        <span aria-hidden="true">🔍</span>
-
-      </div>
-
-    </div>
-
-  </div>
-
-</div>
-
-
-<!-- =====================================================
-     HEADER
-===================================================== -->
-
-<header class="site-header">
-
-  <div class="container header-inner">
-
-    <a href="./index.html"
-       class="brand"
-       id="homeLogo">
-
-      <div class="brand-icon">
-        SZ
-      </div>
-
-      <div>
-
-        <div class="brand-title">
-          SPORT <span>ZONE</span>
+  <!-- Topmost Meta Bar -->
+  <div class="bg-[#071019] text-gray-300 text-xs py-1.5 border-b border-gray-800/80">
+    <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-4">
+        <span class="inline-flex items-center gap-1.5 font-bold text-red-400 bg-red-950/40 px-2 py-0.5 rounded border border-red-900/40">
+          <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span> LIVE (5)
+        </span>
+        <span class="font-mono text-emerald-400 font-bold text-[11px] bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-800/30">توقيت GMT 🇲🇦</span>
+        
+        <div class="hidden sm:flex items-center gap-2 border-r border-gray-800 pr-3 mr-1">
+          <span title="البطولة برو" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('botola')">🇲🇦</span>
+          <span title="الدوري الإسباني" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('PD')">🇪🇸</span>
+          <span title="الدوري الإنجليزي" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('PL')">🏴󠁧󠁢󠁥󠁮󠁧󠁿</span>
+          <span title="الدوري الإيطالي" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('SA')">🇮🇹</span>
+          <span title="الدوري الألماني" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('BL1')">🇩🇪</span>
+          <span title="الدوري الفرنسي" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('FL1')">🇫🇷</span>
+          <span title="دوري أبطال أوروبا" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('CL')">🏆</span>
         </div>
-
-        <div class="brand-subtitle">
-          المنصة الرياضية العربية
-        </div>
-
       </div>
 
-    </a>
-
-    <div class="header-info">
-
-      <strong>⚽ تغطية رياضية مباشرة</strong>
-
-      <span>
-        <a href="./news.html">الأخبار</a> •
-        <a href="./matches.html">المباريات</a> •
-        <a href="./standings.html">الترتيب</a>
-      </span>
-
+      <div class="flex items-center gap-3">
+        <div class="relative hidden sm:block">
+          <input id="searchInput" type="text" placeholder="ابحث..." class="bg-[#121c29] border border-gray-700/60 rounded-full px-3.5 py-0.5 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-sky-400 w-36 sm:w-48 transition-all" />
+          <span class="absolute left-2.5 top-1 text-gray-400 text-[11px]">🔍</span>
+        </div>
+      </div>
     </div>
-
   </div>
 
-</header>
+  <!-- Header Logo Banner -->
+  <header class="bg-[#131e2b] border-b border-gray-800/80 py-4">
+    <div class="max-w-7xl mx-auto px-4 flex items-center justify-between">
+      <a href="./index.html" onclick="event.preventDefault(); window.closeSingleArticleView();" class="flex items-center gap-3 group cursor-pointer">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 via-cyan-400 to-emerald-400 p-0.5 shadow-lg shadow-sky-500/20">
+          <div class="w-full h-full bg-[#0d151f] rounded-[14px] flex items-center justify-center font-black text-2xl text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-cyan-300">SZ</div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-2xl sm:text-3xl font-black tracking-wider text-white">SPORT <span class="text-sky-400">ZONE</span></h1>
+            <span class="px-2 py-0.5 text-[10px] font-extrabold bg-sky-500/20 text-sky-300 rounded border border-sky-500/30">sportzon.biz</span>
+          </div>
+          <p class="text-xs text-gray-400 font-medium -mt-0.5">المنصة الرياضية الأولى • تغطية الدوريات الخمس الكبرى والبطولة برو</p>
+        </div>
+      </a>
 
-
-<!-- =====================================================
-     NAVIGATION
-===================================================== -->
-
-<nav class="main-nav" aria-label="أقسام الدوريات">
-
-  <div class="container">
-
-    <div id="leagueNavContainer" class="league-nav">
-
-      <button type="button" class="league-tab-btn active" data-league="all">
-        🏠 الرئيسية
-      </button>
-
-      <button type="button" class="league-tab-btn" data-league="botola">
-        🇲🇦 البطولة برو
-      </button>
-
-      <button type="button" class="league-tab-btn" data-league="PD">
-        🇪🇸 الدوري الإسباني
-      </button>
-
-      <button type="button" class="league-tab-btn" data-league="PL">
-        🏴 الدوري الإنجليزي
-      </button>
-
-      <button type="button" class="league-tab-btn" data-league="SA">
-        🇮🇹 الدوري الإيطالي
-      </button>
-
-      <button type="button" class="league-tab-btn" data-league="BL1">
-        🇩🇪 الدوري الألماني
-      </button>
-
-      <button type="button" class="league-tab-btn" data-league="FL1">
-        🇫🇷 الدوري الفرنسي
-      </button>
-
-      <button type="button" class="league-tab-btn" data-league="CL">
-        🏆 دوري أبطال أوروبا
-      </button>
-
+      <div class="hidden lg:flex items-center gap-6">
+        <div class="text-right">
+          <span class="text-xs font-bold text-sky-400 block">⚽ تغطية حية بتوقيت GMT</span>
+          <span class="text-[11px] text-gray-400">البطولة برو • الليغا • البريميرليج • الكالتشيو • البوندسليغا</span>
+        </div>
+      </div>
     </div>
+  </header>
 
-  </div>
-
-</nav>
-
-
-<!-- =====================================================
-     MATCH TICKER
-===================================================== -->
-
-<section class="match-strip" aria-label="شريط المباريات">
-
-  <div class="container">
-
-    <div
-      id="tickerMatchesContainer"
-      class="ticker-container">
-
-      <!-- JS -->
-
+  <!-- Sticky Navigation Bar -->
+  <nav class="sticky top-0 z-50 bg-[#131e2b]/95 backdrop-blur-md border-b border-gray-800 text-xs font-bold text-gray-200">
+    <div id="leagueNavContainer" class="max-w-7xl mx-auto px-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2.5">
+      <button data-league="all" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-sky-500 text-gray-950 shadow-md">
+        <span>🏠 الرئيسية</span>
+      </button>
+      <button data-league="botola" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
+        <span>🇲🇦 البطولة برو</span>
+      </button>
+      <button data-league="PD" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
+        <span>🇪🇸 الدوري الإسباني</span>
+      </button>
+      <button data-league="PL" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
+        <span>🏴󠁧󠁢󠁥󠁮󠁧󠁿 الدوري الإنجليزي</span>
+      </button>
+      <button data-league="SA" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
+        <span>🇮🇹 الدوري الإيطالي</span>
+      </button>
+      <button data-league="BL1" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
+        <span>🇩🇪 الدوري الألماني</span>
+      </button>
+      <button data-league="FL1" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
+        <span>🇫🇷 الدوري الفرنسي</span>
+      </button>
+      <button data-league="CL" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
+        <span>🏆 دوري أبطال أوروبا</span>
+      </button>
     </div>
+  </nav>
 
-  </div>
-
-</section>
-
-
-<!-- =====================================================
-     MAIN
-===================================================== -->
-
-<main class="container main-container">
-
-
-  <!-- ===================================================
-       SINGLE ARTICLE
-  ==================================================== -->
-
-  <section
-    id="singleArticleView"
-    class="single-article-view"
-    style="display:none;">
-
-    <!-- JS -->
-
+  <!-- Top Match Strip Container -->
+  <section class="elbotola-match-strip border-b border-gray-800/80">
+    <div class="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar w-full py-0.5" id="tickerMatchesContainer">
+      <!-- Dynamically Rendered by JS -->
+    </div>
   </section>
 
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 w-full flex-1 py-6">
 
-  <!-- ===================================================
-       HOME
-  ==================================================== -->
-
-  <section id="mainHomeView">
-
-
-    <!-- SEARCH NOTICE -->
-
-    <div
-      id="searchNoticeBar"
-      class="search-notice hidden">
-
-      <span id="searchNoticeText"></span>
-
-      <button type="button" id="resetSearchBtn">
-        إلغاء البحث ✕
-      </button>
-
+    <!-- Dedicated Single Article Reader View (Hidden by default) -->
+    <div id="singleArticleView" style="display:none;" class="w-full">
+      <!-- Dynamically Rendered Full-Width Reader Page -->
     </div>
 
-
-    <div class="main-grid">
-
-
-      <!-- ===============================================
-           SIDEBAR
-      ================================================ -->
-
-      <aside class="sidebar">
-
-
-        <!-- MATCH CENTER -->
-
-        <section class="panel">
-
-          <div class="panel-header">
-
-            <h2>
-              📅 أهم المباريات
-            </h2>
-
-            <div
-              id="dateTabsContainer"
-              class="date-tabs">
-
-              <button type="button" class="date-tab-btn" data-date="yesterday">
-                أمس
-              </button>
-
-              <button type="button" class="date-tab-btn active" data-date="today">
-                اليوم
-              </button>
-
-              <button type="button" class="date-tab-btn" data-date="tomorrow">
-                الغد
-              </button>
-
+    <!-- Main Home View -->
+    <div id="mainHomeView" class="w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-2">
+        
+        <!-- Dedicated Match Center & Standings Sidebar Section -->
+        <aside id="matchCenterSection" class="lg:col-span-4 space-y-6">
+          
+          <!-- Match Center Widget -->
+          <div class="bg-[#1b2a3a] rounded-2xl p-4 border border-gray-700/60 shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-700/60 pb-3">
+              <h3 class="text-sm font-black text-white flex items-center gap-2">
+                <span class="text-sky-400">📅</span> أهم المباريات
+              </h3>
+              
+              <div class="flex items-center gap-1 bg-[#131e2b] p-1 rounded-xl" id="dateTabsContainer">
+                <button data-date="yesterday" class="date-tab-btn px-2.5 py-1 text-[10px] font-bold rounded transition-all cursor-pointer text-gray-400 hover:text-white">أمس</button>
+                <button data-date="today" class="date-tab-btn px-2.5 py-1 text-[10px] font-bold rounded transition-all cursor-pointer bg-sky-500 text-gray-950 font-black">اليوم</button>
+                <button data-date="tomorrow" class="date-tab-btn px-2.5 py-1 text-[10px] font-bold rounded transition-all cursor-pointer text-gray-400 hover:text-white">الغد</button>
+              </div>
             </div>
 
+            <div class="space-y-2.5" id="todayMatchesWidget">
+              <!-- Dynamically Rendered Matches -->
+            </div>
           </div>
 
-          <div
-            id="todayMatchesWidget"
-            class="matches-widget">
-
-            <!-- JS -->
-
-          </div>
-
-        </section>
-
-
-        <!-- STANDINGS -->
-
-        <section class="panel">
-
-          <div class="panel-header">
-
-            <h2>
-              📊 الترتيب
-            </h2>
-
-            <span
-              id="currentLeagueStandingsTitle"
-              class="league-title">
-              الرئيسية
-            </span>
-
-          </div>
-
-          <div id="standingsTableContainer">
-
-            <div class="standings-head">
-
-              <span>#</span>
-              <span>الفريق</span>
-              <span>لعب</span>
-              <span>نقاط</span>
-
+          <!-- Standings Table Widget -->
+          <div class="bg-[#1b2a3a] rounded-2xl p-4 border border-gray-700/60 shadow-xl space-y-3">
+            <div class="flex items-center justify-between border-b border-gray-700/60 pb-3">
+              <h3 class="text-sm font-black text-white flex items-center gap-2">
+                <span class="text-sky-400">📊</span> جدول الترتيب: <span id="currentLeagueStandingsTitle" class="text-sky-400">الرئيسية</span>
+              </h3>
+              <span class="text-[11px] text-sky-400 font-extrabold">تحديث مباشر</span>
             </div>
 
-            <div
-              id="standingsTableBody">
-              <!-- JS -->
+            <div class="space-y-2 pt-1">
+              <div class="flex items-center justify-between text-[11px] font-black text-gray-400 border-b border-gray-700/60 pb-1.5 px-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 text-center">المركز</span>
+                  <span>الفريق</span>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="w-8 text-center">لعب</span>
+                  <span class="w-8 text-center text-sky-400">نقاط</span>
+                </div>
+              </div>
+
+              <div id="standingsTableBody" class="space-y-2">
+                <!-- Dynamically Rendered Standings -->
+              </div>
             </div>
-
           </div>
 
-        </section>
-
-
-        <!-- TRENDING -->
-
-        <section class="panel">
-
-          <div class="panel-header">
-
-            <h2>
-              🔥 الأكثر قراءة
-            </h2>
-
+          <!-- Trending Widget -->
+          <div class="bg-[#1b2a3a] rounded-2xl p-4 border border-gray-700/60 shadow-xl space-y-3">
+            <div class="border-b border-gray-700/60 pb-2">
+              <h3 class="text-sm font-black text-white flex items-center gap-2">
+                <span class="text-amber-400">🔥</span> الأكثر قراءة
+              </h3>
+            </div>
+            <div id="trendingNewsWidget" class="space-y-3">
+              <!-- Dynamically Rendered Trending Stories -->
+            </div>
           </div>
 
-          <div
-            id="trendingNewsWidget">
-            <!-- JS -->
+        </aside>
+
+        <!-- Main News Column -->
+        <main class="lg:col-span-8 space-y-6">
+          
+          <div id="searchNoticeBar" class="hidden bg-sky-950/40 border border-sky-500/30 rounded-2xl p-4 flex items-center justify-between text-xs font-bold text-sky-300">
+            <span id="searchNoticeText"></span>
+            <button id="resetSearchBtn" class="px-3 py-1 bg-sky-500 text-gray-950 font-black rounded-lg cursor-pointer">إلغاء البحث ✕</button>
           </div>
 
-        </section>
+          <!-- Hero Banner Container -->
+          <div id="heroArticleContainer">
+            <!-- Dynamically Rendered Hero Article -->
+          </div>
 
-      </aside>
+          <!-- News Grid Container -->
+          <div id="newsGridContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <!-- Dynamically Rendered News Cards -->
+          </div>
 
+        </main>
 
-      <!-- ===============================================
-           NEWS
-      ================================================ -->
+      </div>
 
-      <section class="news-column">
-
-
-        <!-- HERO -->
-
-        <div id="heroArticleContainer">
-
-          <!-- JS -->
-
+      <!-- Video Highlights Section -->
+      <section id="videos" class="my-10 bg-[#1b2a3a] rounded-3xl p-6 border border-gray-700/60 shadow-2xl space-y-6">
+        <div class="flex items-center justify-between border-b border-gray-700/60 pb-4">
+          <h3 class="text-lg font-black text-white flex items-center gap-2">
+            <span class="text-red-500">🎬</span> قسم الفيديوهات والأهداف HD
+          </h3>
+          <span class="text-xs text-sky-400 font-bold">تغطية مصورة مستمرة</span>
         </div>
 
+        <div id="videosContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div onclick="window.openMatchModal('m6')" class="bg-[#131e2b] border border-gray-700/60 rounded-2xl overflow-hidden group hover:border-sky-500/50 transition-all duration-300 cursor-pointer">
+            <div class="relative h-48 overflow-hidden bg-gray-950">
+              <img src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80" alt="Video 1" class="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-500" referrerpolicy="no-referrer" />
+              <div class="video-play-overlay">▶</div>
+              <span class="absolute bottom-2 left-2 bg-black/80 text-white text-[10px] font-mono px-2 py-0.5 rounded">08:45</span>
+            </div>
+            <div class="p-4 space-y-2">
+              <h4 class="text-xs font-bold text-white group-hover:text-sky-300 line-clamp-2 leading-relaxed">ملخص وأهداف قمة البطولة برو: أهداف عالمية وإثارة الكلاسيكو</h4>
+              <div class="flex items-center justify-between text-[10px] text-gray-400 pt-1">
+                <span>👁 240K مشاهدة</span>
+                <span class="text-sky-400 font-bold">مشاهدة الملخص</span>
+              </div>
+            </div>
+          </div>
 
-        <!-- NEWS GRID -->
+          <div onclick="window.openMatchModal('m6')" class="bg-[#131e2b] border border-gray-700/60 rounded-2xl overflow-hidden group hover:border-sky-500/50 transition-all duration-300 cursor-pointer">
+            <div class="relative h-48 overflow-hidden bg-gray-950">
+              <img src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=80" alt="Video 2" class="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-500" referrerpolicy="no-referrer" />
+              <div class="video-play-overlay">▶</div>
+              <span class="absolute bottom-2 left-2 bg-black/80 text-white text-[10px] font-mono px-2 py-0.5 rounded">05:20</span>
+            </div>
+            <div class="p-4 space-y-2">
+              <h4 class="text-xs font-bold text-white group-hover:text-sky-300 line-clamp-2 leading-relaxed">أفضل 10 تصديات وإثارة الدقائق الأخيرة بالدوري الإسباني</h4>
+              <div class="flex items-center justify-between text-[10px] text-gray-400 pt-1">
+                <span>👁 185K مشاهدة</span>
+                <span class="text-sky-400 font-bold">مشاهدة الملخص</span>
+              </div>
+            </div>
+          </div>
 
-        <div
-          id="newsGridContainer"
-          class="news-grid">
-
-          <!-- JS -->
-
+          <div onclick="window.openMatchModal('m6')" class="bg-[#131e2b] border border-gray-700/60 rounded-2xl overflow-hidden group hover:border-sky-500/50 transition-all duration-300 cursor-pointer">
+            <div class="relative h-48 overflow-hidden bg-gray-950">
+              <img src="https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80" alt="Video 3" class="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-500" referrerpolicy="no-referrer" />
+              <div class="video-play-overlay">▶</div>
+              <span class="absolute bottom-2 left-2 bg-black/80 text-white text-[10px] font-mono px-2 py-0.5 rounded">10:15</span>
+            </div>
+            <div class="p-4 space-y-2">
+              <h4 class="text-xs font-bold text-white group-hover:text-sky-300 line-clamp-2 leading-relaxed">ملخص كلاسيكو الأرض: إثارة جنونية وأهداف البريميرليج HD</h4>
+              <div class="flex items-center justify-between text-[10px] text-gray-400 pt-1">
+                <span>👁 310K مشاهدة</span>
+                <span class="text-sky-400 font-bold">مشاهدة الملخص</span>
+              </div>
+            </div>
+          </div>
         </div>
-
-
       </section>
 
     </div>
 
+  </main>
 
-    <!-- ===============================================
-         VIDEOS
-    ================================================ -->
+  <!-- Footer -->
+  <footer class="bg-[#071019] border-t border-gray-800/80 text-gray-400 text-xs py-10 mt-16">
+    <div class="max-w-7xl mx-auto px-4 space-y-6">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-gray-800/80">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-cyan-400 p-0.5">
+            <div class="w-full h-full bg-[#0d151f] rounded-[10px] flex items-center justify-center font-black text-sky-400 text-sm">SZ</div>
+          </div>
+          <div>
+            <span class="text-lg font-black text-white">SPORT ZONE</span>
+            <p class="text-[11px] text-gray-400 font-medium">المنصة الرياضية الإخبارية الأولى • sportzon.biz</p>
+          </div>
+        </div>
 
-    <section
-      id="videos"
-      class="videos-section">
-
-      <div class="section-title">
-
-        <h2>
-          🎬 آخر الفيديوهات
-        </h2>
-
-        <span>
-          تغطية رياضية
-        </span>
-
+        <div class="flex items-center gap-4 sm:gap-6 text-xs font-bold">
+          <a href="./privacy.html" class="hover:text-sky-400 transition-colors">سياسة الخصوصية</a>
+          <span class="text-gray-700">|</span>
+          <a href="./terms.html" class="hover:text-sky-400 transition-colors">الشروط والأحكام</a>
+          <span class="text-gray-700">|</span>
+          <a href="./about.html" class="hover:text-sky-400 transition-colors">من نحن</a>
+          <span class="text-gray-700">|</span>
+          <a href="./contact.html" class="hover:text-sky-400 transition-colors">اتصل بنا</a>
+        </div>
       </div>
 
-      <div
-        id="videosContainer"
-        class="videos-grid">
-
-        <!-- JS -->
-
+      <div class="flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400 gap-3">
+        <p>© 2026 <strong>SPORT ZONE</strong> (<span class="text-sky-400">sportzon.biz</span>). جميع الحقوق محفوظة.</p>
+        <p class="text-gray-400">امتثال كامل لمعايير Google AdSense و GDPR • البريد الرسمي: contact@sportzon.biz</p>
       </div>
-
-    </section>
-
-
-  </section>
-
-</main>
-
-
-<!-- =====================================================
-     FOOTER
-===================================================== -->
-
-<footer class="footer">
-
-  <div class="container">
-
-    <div class="footer-main">
-
-      <div>
-
-        <strong>
-          SPORT ZONE
-        </strong>
-
-        <p>
-          منصتك الرياضية لمتابعة أخبار كرة القدم والمباريات والنتائج.
-        </p>
-
-      </div>
-
-      <div class="footer-links">
-
-        <a href="./news.html">
-          الأخبار
-        </a>
-
-        <a href="./matches.html">
-          جداول المباريات
-        </a>
-
-        <a href="./standings.html">
-          الترتيب
-        </a>
-
-        <a href="./privacy.html">
-          سياسة الخصوصية
-        </a>
-
-        <a href="./terms.html">
-          الشروط والأحكام
-        </a>
-
-        <a href="./about.html">
-          من نحن
-        </a>
-
-        <a href="./contact.html">
-          اتصل بنا
-        </a>
-
-      </div>
-
     </div>
+  </footer>
 
-    <div class="footer-bottom">
-
-      © 2026 SPORT ZONE - sportzon.biz
-
-    </div>
-
-  </div>
-
-</footer>
-
-
-<!-- TOAST -->
-
-<div
-  id="szToast"
-  class="toast"
-  role="status"
-  aria-live="polite">
-</div>
-
-
-<!-- APP -->
-
-<script
-  src="./js/app.js"
-  defer>
-</script>
-
+  <!-- Self-Contained Script Inclusion with Defer -->
+  <script src="./js/app.js?v=3.0" defer></script>
 </body>
 </html>
