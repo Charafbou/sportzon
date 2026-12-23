@@ -42,6 +42,7 @@
 
   <!-- Custom Design System CSS -->
   <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/style.css" />
 
   <!-- Structured Data JSON-LD for SEO -->
   <script type="application/ld+json">
@@ -54,10 +55,10 @@
   }
   </script>
 </head>
-<body class="bg-[#0d151f] text-gray-100 antialiased selection:bg-sky-500 selection:text-black min-h-screen flex flex-col">
+<body class="bg-[#0d151f] text-gray-100 antialiased selection:bg-sky-500 selection:text-black min-h-screen flex flex-col sz-home">
 
   <!-- Topmost Meta Bar -->
-  <div class="bg-[#071019] text-gray-300 text-xs py-1.5 border-b border-gray-800/80">
+  <div class="bg-[#071019] text-gray-300 text-xs py-1.5 border-b border-gray-800/80 sz-meta-bar">
     <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-4">
         <span class="inline-flex items-center gap-1.5 font-bold text-red-400 bg-red-950/40 px-2 py-0.5 rounded border border-red-900/40">
@@ -76,18 +77,26 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
-        <div class="relative hidden sm:block">
-          <input id="searchInput" type="text" placeholder="ابحث..." class="bg-[#121c29] border border-gray-700/60 rounded-full px-3.5 py-0.5 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-sky-400 w-36 sm:w-48 transition-all" />
-          <span class="absolute left-2.5 top-1 text-gray-400 text-[11px]">🔍</span>
-        </div>
+      <div class="sz-social-icons" aria-label="تابعونا على الشبكات الاجتماعية">
+        <span title="فيسبوك" aria-label="فيسبوك">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7.3v3h2.8v8h3.4Z"/></svg>
+        </span>
+        <span title="منصة إكس" aria-label="منصة إكس">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 3H22l-6.8 7.8L23.2 21h-6.3L12 14.8 6.1 21H3l7.3-8.4L2.8 3h6.5l4.5 5.9L18.9 3Zm-1.1 16h1.7L8.3 4.9H6.5L17.8 19Z"/></svg>
+        </span>
+        <span title="يوتيوب" aria-label="يوتيوب">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.3V8.7l6 3.3-6 3.3Z"/></svg>
+        </span>
+        <span title="إنستغرام" aria-label="إنستغرام">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2.2A2.8 2.8 0 0 0 4.2 7v10A2.8 2.8 0 0 0 7 19.8h10a2.8 2.8 0 0 0 2.8-2.8V7A2.8 2.8 0 0 0 17 4.2H7Zm5 2.3a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Zm0 2.2a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Zm5.7-3.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z"/></svg>
+        </span>
       </div>
     </div>
   </div>
 
   <!-- Header Logo Banner -->
   <header class="bg-[#131e2b] border-b border-gray-800/80 py-2.5">
-    <div class="max-w-7xl mx-auto px-4 flex items-center justify-between">
+    <div class="max-w-7xl mx-auto px-4 flex items-center justify-between sz-brand-row">
       <a href="./index.html" onclick="event.preventDefault(); window.closeSingleArticleView();" class="flex items-center gap-3 group cursor-pointer">
         <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 via-cyan-400 to-emerald-400 p-0.5 shadow-lg shadow-sky-500/20">
           <div class="w-full h-full bg-[#0d151f] rounded-[14px] flex items-center justify-center font-black text-2xl text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-cyan-300">SZ</div>
@@ -101,17 +110,36 @@
         </div>
       </a>
 
-      <div class="hidden lg:flex items-center gap-6">
+      <div class="sz-header-tools">
+        <div class="relative hidden sm:block sz-search-wrap">
+          <input id="searchInput" type="text" placeholder="ابحث..." class="bg-[#121c29] border border-gray-700/60 rounded-full px-3.5 py-0.5 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-sky-400 w-36 sm:w-48 transition-all" />
+          <span class="absolute left-2.5 top-1 text-gray-400 text-[11px]" aria-hidden="true">⌕</span>
+        </div>
+        <div class="hidden lg:flex items-center gap-6">
         <div class="text-right">
           <span class="text-xs font-bold text-sky-400 block">⚽ تغطية حية بتوقيت GMT</span>
           <span class="text-[11px] text-gray-400">البطولة برو • الليغا • البريميرليج • الكالتشيو • البوندسليغا</span>
+        </div>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Sticky Navigation Bar -->
-  <nav class="sticky top-0 z-50 bg-[#131e2b]/95 backdrop-blur-md border-b border-gray-800 text-xs font-bold text-gray-200">
+  <nav class="sz-primary-nav" aria-label="التنقل الرئيسي">
+    <div class="sz-primary-nav-inner">
+      <a href="./index.html" aria-current="page">الرئيسية</a>
+      <a href="#heroArticleContainer">كرة القدم</a>
+      <a href="#quickCategoryTiles">البطولات</a>
+      <a href="#quickCategoryTiles">المنتخب المغربي</a>
+      <a href="#videos">رياضات أخرى</a>
+      <a href="./news.html">مقالات</a>
+      <a href="./about.html">من نحن</a>
+      <a href="./contact.html">اتصل بنا</a>
+    </div>
+  </nav>
+
+  <!-- Existing league filters are retained as a secondary navigation. -->
+  <nav class="sticky top-0 z-50 bg-[#131e2b]/95 backdrop-blur-md border-b border-gray-800 text-xs font-bold text-gray-200 sz-league-nav" aria-label="تصفية الأخبار حسب البطولة">
     <div id="leagueNavContainer" class="max-w-7xl mx-auto px-4 flex flex-wrap items-center gap-1.5 py-2">
       <label class="league-filter-label">
         <span class="sr-only">تصفية الأخبار والمباريات حسب القسم</span>
@@ -161,47 +189,31 @@
     </div>
   </nav>
 
+  <section class="sz-breaking-strip" aria-label="آخر الأخبار">
+    <div class="sz-breaking-inner">
+      <span class="sz-breaking-label"><span aria-hidden="true">●</span> خبر عاجل</span>
+      <button id="breakingNewsHeadline" type="button" class="sz-breaking-headline">تغطية متواصلة لأبرز أخبار ونتائج الرياضة</button>
+    </div>
+  </section>
+
   <!-- Top Match Strip Container -->
-  <section id="tickerMatchesSection" class="elbotola-match-strip border-b border-gray-800/80">
+  <section id="tickerMatchesSection" class="elbotola-match-strip border-b border-gray-800/80" aria-label="نتائج ومواعيد المباريات">
     <div class="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar w-full py-0.5" id="tickerMatchesContainer">
       <!-- Dynamically Rendered by JS -->
     </div>
   </section>
 
   <!-- Main Content Container -->
-  <main class="max-w-7xl mx-auto px-4 w-full flex-1 py-6">
+  <div class="max-w-7xl mx-auto px-4 w-full flex-1 py-6">
 
     <!-- Dedicated Single Article Reader View (Hidden by default) -->
-    <div id="singleArticleView" style="display:none;" class="w-full">
+    <main id="singleArticleView" style="display:none;" class="w-full">
       <!-- Dynamically Rendered Full-Width Reader Page -->
-    </div>
+    </main>
 
     <!-- Main Home View -->
     <div id="mainHomeView" class="w-full">
-      <section id="quickCategoryTiles" class="quick-category-grid" aria-label="تصفح الأقسام">
-        <button type="button" data-filter-league="all" class="quick-category-tile is-active">
-          <span class="quick-category-icon">📰</span><span>الرئيسية</span>
-        </button>
-        <button type="button" data-filter-league="botola" class="quick-category-tile">
-          <span class="quick-category-icon">🇲🇦</span><span>البطولة برو</span>
-        </button>
-        <button type="button" data-filter-league="international" class="quick-category-tile">
-          <span class="quick-category-icon">🌍</span><span>دولي</span>
-        </button>
-        <button type="button" data-filter-league="ligue1" class="quick-category-tile">
-          <span class="quick-category-icon">🇫🇷</span><span>الدوري الفرنسي</span>
-        </button>
-        <button type="button" data-filter-league="seriea" class="quick-category-tile">
-          <span class="quick-category-icon">🇮🇹</span><span>الدوري الإيطالي</span>
-        </button>
-        <button type="button" data-filter-league="bundesliga" class="quick-category-tile">
-          <span class="quick-category-icon">🇩🇪</span><span>الدوري الألماني</span>
-        </button>
-        <button type="button" data-filter-league="arab" class="quick-category-tile">
-          <span class="quick-category-icon">🌙</span><span>الكرة العربية</span>
-        </button>
-      </section>
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-2">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-2 sz-home-layout">
         
         <!-- Dedicated Match Center & Standings Sidebar Section -->
         <aside id="matchCenterSection" class="lg:col-span-4 space-y-6">
@@ -210,7 +222,7 @@
           <div id="matchScheduleWidget" class="bg-[#1b2a3a] rounded-2xl p-4 border border-gray-700/60 shadow-xl space-y-4">
             <div class="flex items-center justify-between border-b border-gray-700/60 pb-3">
               <h3 class="text-sm font-black text-white flex items-center gap-2">
-                <span class="text-sky-400">📅</span> أهم المباريات
+                <span class="text-sky-400">📅</span> نتائج المباريات
               </h3>
               
               <div class="flex items-center gap-1 bg-[#131e2b] p-1 rounded-xl" id="dateTabsContainer">
@@ -253,7 +265,7 @@
           </div>
 
           <!-- Trending Widget -->
-          <div class="bg-[#1b2a3a] rounded-2xl p-4 border border-gray-700/60 shadow-xl space-y-3">
+          <div class="bg-[#1b2a3a] rounded-2xl p-4 border border-gray-700/60 shadow-xl space-y-3 sz-sidebar-card">
             <div class="border-b border-gray-700/60 pb-2">
               <h3 class="text-sm font-black text-white flex items-center gap-2">
                 <span class="text-amber-400">🔥</span> الأكثر قراءة
@@ -264,10 +276,35 @@
             </div>
           </div>
 
+          <section id="quickCategoryTiles" class="quick-category-grid sz-sidebar-card" aria-label="أقسام الموقع">
+            <h3 class="sz-sidebar-title"><span aria-hidden="true">▦</span> أقسام الموقع</h3>
+            <button type="button" data-filter-league="all" class="quick-category-tile is-active">
+              <span class="quick-category-icon">📰</span><span>الرئيسية</span>
+            </button>
+            <button type="button" data-filter-league="botola" class="quick-category-tile">
+              <span class="quick-category-icon">🇲🇦</span><span>البطولة برو</span>
+            </button>
+            <button type="button" data-filter-league="international" class="quick-category-tile">
+              <span class="quick-category-icon">🌍</span><span>دولي</span>
+            </button>
+            <button type="button" data-filter-league="ligue1" class="quick-category-tile">
+              <span class="quick-category-icon">🇫🇷</span><span>الدوري الفرنسي</span>
+            </button>
+            <button type="button" data-filter-league="seriea" class="quick-category-tile">
+              <span class="quick-category-icon">🇮🇹</span><span>الدوري الإيطالي</span>
+            </button>
+            <button type="button" data-filter-league="bundesliga" class="quick-category-tile">
+              <span class="quick-category-icon">🇩🇪</span><span>الدوري الألماني</span>
+            </button>
+            <button type="button" data-filter-league="arab" class="quick-category-tile">
+              <span class="quick-category-icon">🌙</span><span>الكرة العربية</span>
+            </button>
+          </section>
+
         </aside>
 
         <!-- Main News Column -->
-        <main class="lg:col-span-8 space-y-6">
+        <main class="lg:col-span-8 space-y-6 sz-news-column" aria-label="الأخبار الرئيسية">
           
           <div id="searchNoticeBar" class="hidden bg-sky-950/40 border border-sky-500/30 rounded-2xl p-4 flex items-center justify-between text-xs font-bold text-sky-300">
             <span id="searchNoticeText"></span>
@@ -277,6 +314,11 @@
           <!-- Hero Banner Container -->
           <div id="heroArticleContainer">
             <!-- Dynamically Rendered Hero Article -->
+          </div>
+
+          <div class="sz-news-section-heading">
+            <h2>أحدث الأخبار</h2>
+            <span>آخر المستجدات والتحليلات</span>
           </div>
 
           <!-- News Grid Container -->
@@ -347,7 +389,7 @@
 
     </div>
 
-  </main>
+  </div>
 
   <!-- Footer -->
   <footer class="bg-[#071019] border-t border-gray-800/80 text-gray-400 text-xs py-10 mt-16">
