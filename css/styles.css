@@ -72,9 +72,7 @@ img[alt*="crest"] {
   flex-shrink: 0;
 }
 
-/* Consistent banner and match-card image proportions */
-.banner,
-.hero-banner,
+/* Keep shared sizing limited to match-card imagery. */
 .match-card-image,
 .match-card img,
 .match-row-item img:not(.team-logo):not(.team-crest):not(.match-logo) {
