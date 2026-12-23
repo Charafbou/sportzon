@@ -5,7 +5,7 @@
    1. Accurate UTC to Morocco YYYY-MM-DD Date Conversion & Categorization (today / yesterday / tomorrow)
    2. Clean Empty Message ("لا توجد مباريات مجدولة اليوم لهذا الدوري") when zero matches exist for date/league
    3. Real League Mapping (PL, PD, SA, BL1, FL1, CL, botola) with X-Auth-Token API Key
-   4. Homepage EXCLUSIVE to Admin Posts from LocalStorage ('sz_sports_data_v5', 'sport_zone_posts', 'sz_manual_posts')
+   4. Canonical homepage news from data/sports-data.json with admin posts as overlays
    5. Strict 32px Max-Sizing on Team Logos & Crests
    6. Full Null-Safety Checks & Zero Console Errors
    UTF-8 Encoding Verified
@@ -20,13 +20,15 @@
   // API Config
   const API_KEY = 'eba4f3dbffff48ff8dd42b3a8f11793b';
   const BASE_URL = 'https://api.football-data.org/v4';
+  const API_LEAGUE_FOR_FILTER = { ligue1: 'FL1', seriea: 'SA', bundesliga: 'BL1' };
+  const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(window.location.hostname);
 
   // LocalStorage Keys for Admin Posts
   const STORAGE_KEY_V5 = 'sz_sports_data_v5';
   const STORAGE_KEY_POSTS = 'sport_zone_posts';
   const STORAGE_KEY_MANUAL = 'sz_manual_posts';
 
-  const DEFAULT_FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80';
+  const DEFAULT_FALLBACK_IMAGE = './assets/sport-zone-default.svg';
   const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
 
   /* =========================================================
@@ -122,11 +124,10 @@
       name: 'الرئيسية',
       code: 'all',
       standings: [
-        { position: 1, team: { name: "الجيش الملكي", crest: FALLBACK_CREST }, playedGames: 12, points: 28 },
-        { position: 2, team: { name: "برشلونة", crest: "https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona.svg" }, playedGames: 9, points: 24 },
-        { position: 3, team: { name: "ليفربول", crest: "https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg" }, playedGames: 7, points: 18 },
-        { position: 4, team: { name: "نابولي", crest: "https://upload.wikimedia.org/wikipedia/commons/2/28/S.S.C._Napoli_logo.svg" }, playedGames: 7, points: 16 },
-        { position: 5, team: { name: "بايرن ميونخ", crest: "https://upload.wikimedia.org/wikipedia/commons/1/1b/FC_Bayern_M%C3%BCnchen_logo_%282017%29.svg" }, playedGames: 6, points: 14 }
+        { position: 1, team: { name: "برشلونة", crest: "https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona.svg" }, playedGames: 9, points: 24 },
+        { position: 2, team: { name: "ليفربول", crest: "https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg" }, playedGames: 7, points: 18 },
+        { position: 3, team: { name: "نابولي", crest: "https://upload.wikimedia.org/wikipedia/commons/2/28/S.S.C._Napoli_logo.svg" }, playedGames: 7, points: 16 },
+        { position: 4, team: { name: "بايرن ميونخ", crest: "https://upload.wikimedia.org/wikipedia/commons/1/1b/FC_Bayern_M%C3%BCnchen_logo_%282017%29.svg" }, playedGames: 6, points: 14 }
       ]
     },
     botola: {
@@ -206,8 +207,6 @@
     { id: 'm2', league: 'saudi', leagueName: 'دوري روشن', home: 'الهلال', away: 'الخليج', scoreDisplay: '5 - 1', statusText: 'انتهت 🏁', dateCategory: 'yesterday', isFinished: true, homeCrest: 'https://upload.wikimedia.org/wikipedia/en/a/a9/Al_Hilal_SFC_logo.svg', awayCrest: FALLBACK_CREST, stadium: 'المملكة أرينا' },
 
     // Today
-    { id: 'm6', league: 'botola', leagueName: 'البطولة المغربية', home: 'الوداد الرياضي', away: 'الرجاء الرياضي', scoreDisplay: '20:00 GMT', statusText: 'مباشر ⚡', dateCategory: 'today', isLive: true, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST, stadium: 'مركب محمد الخامس' },
-
     // Tomorrow
     { id: 'm10', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'أرسنال', away: 'تشيلسي', scoreDisplay: '18:00 GMT', statusText: 'الغد GMT', dateCategory: 'tomorrow', homeCrest: 'https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg', awayCrest: FALLBACK_CREST, stadium: 'ملعب الإمارات' }
   ];
@@ -219,12 +218,24 @@
     searchQuery: "",
     activeSingleArticleId: null
   };
+  let SOURCE_NEWS = [];
+
+  function apiLeagueForFilter(code) {
+    return API_LEAGUE_FOR_FILTER[code] || code;
+  }
+
+  function normalizeLeagueFilter(code) {
+    if (code === 'SA') return 'seriea';
+    if (code === 'BL1') return 'bundesliga';
+    if (code === 'FL1') return 'ligue1';
+    return code;
+  }
 
   /* =========================================================
      4. REAL API FETCHING WITH USER API KEY
      ========================================================= */
   async function fetchLiveAPIStandings(leagueCode) {
-    if (!leagueCode || leagueCode === 'all' || leagueCode === 'botola') return;
+    if (!ENABLE_LIVE_API || !leagueCode || leagueCode === 'all' || leagueCode === 'botola') return;
 
     try {
       const url = `${BASE_URL}/competitions/${leagueCode}/standings`;
@@ -263,7 +274,7 @@
   }
 
   async function fetchLiveAPIMatches(leagueCode) {
-    if (!leagueCode || leagueCode === 'all' || leagueCode === 'botola') return;
+    if (!ENABLE_LIVE_API || !leagueCode || leagueCode === 'all' || leagueCode === 'botola') return;
 
     try {
       const url = `${BASE_URL}/competitions/${leagueCode}/matches?status=SCHEDULED,LIVE,IN_PLAY,FINISHED&limit=20`;
@@ -339,12 +350,14 @@
         
         list.forEach((item, index) => {
           if (!item) return;
+          if (key === STORAGE_KEY_V5 && !item.isManual) return;
           const id = item.id || ('manual-' + (index + 1) + '-' + Math.random().toString(36).substr(2, 6));
           if (!seenIds.has(String(id))) {
             seenIds.add(String(id));
             posts.push({
               id: String(id),
-              league: item.league || 'botola',
+              league: item.categorySlug || item.league || 'botola',
+              categorySlug: item.categorySlug || '',
               title: item.title || 'خبر حصري من لوحة التحكم',
               summary: item.summary || item.content || 'تفاصيل الخبر المنشور يدوياً عبر لوحة الإدارة.',
               content: item.content || item.summary || item.title,
@@ -354,6 +367,8 @@
               date: item.date || 'اليوم GMT',
               image: item.image || item.imageUrl || item.img || DEFAULT_FALLBACK_IMAGE,
               sourceUrl: item.sourceUrl || '',
+              keywords: item.keywords || '',
+              publishedAt: item.publishedAt || item.createdAt || '',
               isManual: true,
               isHero: item.isHero || false
             });
@@ -372,7 +387,27 @@
   }
 
   function getMergedNews() {
-    return getManualAdminPosts();
+    const seen = new Set();
+    return [...getManualAdminPosts(), ...SOURCE_NEWS]
+      .filter(item => {
+        if (!item || !item.id || seen.has(String(item.id))) return false;
+        seen.add(String(item.id));
+        return true;
+      })
+      .map((item, index) => ({
+        ...item,
+        summary: item.summary || item.content || '',
+        image: resolveImage(item),
+        originalIndex: index,
+        publishedTimestamp: Date.parse(item.publishedAt || item.createdAt || '') || null
+      }))
+      .sort((a, b) => {
+        if (a.publishedTimestamp && b.publishedTimestamp) return b.publishedTimestamp - a.publishedTimestamp;
+        if (a.publishedTimestamp) return -1;
+        if (b.publishedTimestamp) return 1;
+        return a.originalIndex - b.originalIndex;
+      })
+      .map(({ originalIndex, publishedTimestamp, ...item }) => item);
   }
 
   function resolveImage(item) {
@@ -528,7 +563,7 @@
     let news = getMergedNews();
 
     if (state.activeLeague !== 'all') {
-      news = news.filter(n => n.league === state.activeLeague || (n.category && n.category.includes(state.activeLeague)));
+      news = news.filter(n => n.league === state.activeLeague || n.categorySlug === state.activeLeague || (n.category && n.category.includes(state.activeLeague)));
     }
 
     if (state.searchQuery) {
@@ -536,7 +571,8 @@
       news = news.filter(n => 
         (n.title && n.title.toLowerCase().includes(q)) || 
         (n.summary && n.summary.toLowerCase().includes(q)) ||
-        (n.category && n.category.toLowerCase().includes(q))
+        (n.category && n.category.toLowerCase().includes(q)) ||
+        (n.keywords && n.keywords.toLowerCase().includes(q))
       );
     }
 
@@ -544,14 +580,14 @@
   }
 
   function getFilteredMatches() {
-    let matches = ALL_MATCHES;
+    let matches = ALL_MATCHES.filter(m => m.league !== 'botola');
 
     if (state.selectedDateFilter) {
       matches = matches.filter(m => m.dateCategory === state.selectedDateFilter);
     }
 
     if (state.activeLeague !== 'all') {
-      matches = matches.filter(m => m.league === state.activeLeague);
+      matches = matches.filter(m => m.league === apiLeagueForFilter(state.activeLeague));
     }
 
     return matches;
@@ -603,10 +639,10 @@
     const titleContainer = document.getElementById('currentLeagueStandingsTitle');
     if (!container) return;
 
-    const leagueObj = LEAGUES_DATA[state.activeLeague] || LEAGUES_DATA['all'];
+    const leagueObj = LEAGUES_DATA[apiLeagueForFilter(state.activeLeague)] || LEAGUES_DATA['all'];
     if (titleContainer) titleContainer.textContent = leagueObj.name;
 
-    const standings = leagueObj.standings || [];
+    const standings = state.activeLeague === 'botola' ? [] : (leagueObj.standings || []);
 
     container.innerHTML = standings.map((s, idx) => `
       <div class="p-2.5 rounded-xl bg-[#131e2b] flex items-center justify-between text-xs hover:border-sky-500/30 border border-transparent transition-colors">
@@ -941,6 +977,11 @@
 
     if (singleArticleView) singleArticleView.style.display = 'none';
     if (mainHomeView) mainHomeView.style.display = 'block';
+    const newsOnly = ['botola', 'international', 'arab'].includes(state.activeLeague);
+    ['tickerMatchesSection', 'matchScheduleWidget', 'standingsWidget'].forEach(id => {
+      const element = document.getElementById(id);
+      if (element) element.classList.toggle('hidden', newsOnly);
+    });
 
     const filteredNews = getFilteredNews();
     const filteredMatches = getFilteredMatches();
@@ -950,6 +991,8 @@
     if (!state.searchQuery && state.activeLeague === 'all') {
       if (adminPosts.length > 0) {
         heroArticle = adminPosts.find(n => n.isHero) || adminPosts[0];
+      } else if (filteredNews.length > 0) {
+        heroArticle = filteredNews.find(n => n.isHero) || filteredNews[0];
       }
     } else if (filteredNews.length > 0) {
       heroArticle = filteredNews[0];
@@ -975,6 +1018,12 @@
         const code = btn.getAttribute('data-league');
         switchLeague(code);
       });
+    });
+
+    const categorySelect = document.getElementById('categoryFilterSelect');
+    if (categorySelect) categorySelect.addEventListener('change', () => switchLeague(categorySelect.value));
+    document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
+      button.addEventListener('click', () => switchLeague(button.dataset.filterLeague));
     });
 
     // 2. Date Filter Buttons (أمس / اليوم / الغد)
@@ -1026,6 +1075,7 @@
   }
 
   function switchLeague(code) {
+    code = normalizeLeagueFilter(code);
     if (!code) return;
     state.activeSingleArticleId = null;
     state.activeLeague = code;
@@ -1038,13 +1088,19 @@
         btn.className = 'league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800';
       }
     });
+    const categorySelect = document.getElementById('categoryFilterSelect');
+    if (categorySelect) categorySelect.value = code;
+    document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
+      button.classList.toggle('is-active', button.dataset.filterLeague === code);
+    });
 
     renderUI();
 
     // Trigger API Fetch for real standings and matches if available for this league
-    if (code !== 'all' && code !== 'botola') {
-      fetchLiveAPIStandings(code);
-      fetchLiveAPIMatches(code);
+    const apiLeague = apiLeagueForFilter(code);
+    if (['PL', 'PD', 'SA', 'BL1', 'FL1', 'CL'].includes(apiLeague)) {
+      fetchLiveAPIStandings(apiLeague);
+      fetchLiveAPIMatches(apiLeague);
     }
   }
 
@@ -1110,6 +1166,17 @@
     if (!hasDeepLink) {
       renderUI();
     }
+    fetch('./data/sports-data.json')
+      .then(response => {
+        if (!response.ok) throw new Error(`Unable to load sports-data.json (${response.status})`);
+        return response.json();
+      })
+      .then(data => {
+        if (!data || !Array.isArray(data.news)) throw new Error('sports-data.json must contain a news array');
+        SOURCE_NEWS = data.news;
+        renderUI();
+      })
+      .catch(error => console.error('Failed to load canonical sports news:', error));
   }
 
   if (document.readyState === 'loading') {

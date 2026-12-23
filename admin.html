@@ -1,250 +1,653 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>لوحة التحكم - SPORT ZONE</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة التحكم والإدارة | SPORT ZONE - sportzon.biz</title>
+  <meta name="robots" content="noindex, nofollow" />
+  
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Tajawal', sans-serif; background-color: #0b0f19; }
-  </style>
+  <script>
+    tailwind.config = {
+      darkMode: ['class', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              green: '#10b981',
+              neon: '#00ff87',
+              dark: '#0b0f19'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Custom Design System CSS -->
+  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>" />
 </head>
-<body class="text-gray-100 min-h-screen p-4 md:p-8">
+<body class="bg-[#0b0f19] text-gray-100 antialiased selection:bg-emerald-500 selection:text-black">
 
-  <!-- نافذة تسجيل الدخول بكلمة السر -->
-  <div id="login-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4">
-    <div class="bg-[#121820] border border-gray-800 p-8 rounded-2xl max-w-sm w-full text-center shadow-2xl">
-      <h2 class="text-2xl font-bold mb-4 text-emerald-400">دخول الإدارة</h2>
-      <input type="password" id="admin-pass" placeholder="أدخل كلمة المرور..." class="w-full bg-[#0b0f19] border border-gray-700 rounded-xl p-3 mb-4 text-center focus:outline-none focus:border-emerald-500">
-      <button onclick="checkPassword()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-black font-bold py-3 rounded-xl transition">دخول</button>
-      <p id="pass-error" class="text-red-500 text-xs mt-3 hidden">كلمة المرور غير صحيحة!</p>
-    </div>
-  </div>
+  <!-- Admin Header Navigation -->
+  <header class="sticky top-0 z-50 glass-panel border-b border-gray-800 bg-[#0c101a]/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+        <a href="./index.html" class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-400 p-0.5 shadow-lg shadow-emerald-500/20">
+            <div class="w-full h-full bg-gray-950 rounded-[10px] flex items-center justify-center font-black text-emerald-400 text-2xl">SZ</div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-2xl font-black tracking-wider text-white">SPORT <span class="text-emerald-500">ZONE</span></h1>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded">Admin Panel ⚙️</span>
+            </div>
+            <p class="text-[11px] text-gray-400 font-medium">لوحة نشر وتعديل المحتوى المباشر • sportzon.biz</p>
+          </div>
+        </a>
 
-  <!-- لوحة التحكم الرئيسية -->
-  <div class="max-w-4xl mx-auto">
-    <div class="flex items-center justify-between pb-6 mb-8 border-b border-gray-800">
-      <div>
-        <h1 class="text-3xl font-extrabold text-emerald-400">لوحة نشر المقالات</h1>
-        <p class="text-gray-400 text-sm mt-1">أضف خبراً جديداً وسيظهر مباشرة في الموقع</p>
+        <div class="flex items-center gap-3">
+          <a href="./index.html" target="_blank" class="px-4 py-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-black hover:bg-emerald-500/20 transition-all flex items-center gap-2">
+            <span>🌐</span>
+            <span>مشاهدة الموقع الحي</span>
+          </a>
+        </div>
       </div>
-      <a href="./index.html" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-xl text-sm transition">الرجوع للموقع ⬅️</a>
+    </div>
+  </header>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-6 left-6 z-[99999] flex flex-col gap-2"></div>
+
+  <!-- Main Admin Dashboard Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <!-- Admin Hero Banner -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-6 border-b border-gray-800">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-black text-emerald-400 mb-1">
+          <span>⚙️</span>
+          <span>مركز النشر الفوري والإدارة العامة</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">لوحة تحكم الأخبار والمباريات</h2>
+        <p class="text-xs text-gray-400 mt-1">انشر الأخبار بنسبة 100% فورية لتظهر أعالي الهيرو، عدّل الشريط العاجل، وتفاعل مع المحتوى الحي.</p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="btn-export-json" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-xs font-black transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-2">
+          <span>📥 تصدير JSON</span>
+        </button>
+        <button id="btn-reset-data" class="px-4 py-2.5 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-bold hover:bg-red-500/20 transition-colors">
+          إعادة الضبط
+        </button>
+      </div>
     </div>
 
-    <!-- نموذج إضافة الخبر -->
-    <div class="bg-[#121820] border border-gray-800 rounded-2xl p-6 mb-8 shadow-xl">
-      <form id="post-form" onsubmit="publishPost(event)" class="space-y-4">
-        <div>
-          <label class="block text-sm font-semibold mb-2">عنوان الخبر</label>
-          <input type="text" id="post-title" required placeholder="مثال: ريال مدريد يعلن التعاقد مع نجم جديد..." class="w-full bg-[#0b0f19] border border-gray-700 rounded-xl p-3 focus:outline-none focus:border-emerald-500">
+    <!-- Admin Section Tabs Navigation -->
+    <div class="flex items-center gap-3 mb-8 overflow-x-auto no-scrollbar bg-gray-900/90 p-1.5 rounded-2xl border border-gray-800 w-fit">
+      <button id="tab-btn-news" onclick="switchAdminTab('news')" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-500 text-gray-950 shadow-md">
+        📰 نشر وإدارة الأخبار
+      </button>
+      <button id="tab-btn-ticker" onclick="switchAdminTab('ticker')" class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-gray-400 hover:text-white">
+        🔥 الشريط العاجل
+      </button>
+      <button id="tab-btn-matches" onclick="switchAdminTab('matches')" class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-gray-400 hover:text-white">
+        ⚽ مركز المباريات
+      </button>
+    </div>
+
+    <!-- Section 1: News Publishing & Management -->
+    <div id="section-admin-news" class="space-y-8">
+      
+      <!-- Publish Article Form -->
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-gray-800 bg-[#121824] shadow-2xl space-y-6">
+        <div class="flex items-center justify-between pb-4 border-b border-gray-800">
+          <h3 class="text-xl font-black text-white flex items-center gap-2">
+            <span class="text-emerald-500">|</span>
+            <span>نشر خبر جديد (نشر فوري متوفر فوراً على الرئيسية)</span>
+          </h3>
+          <span class="text-xs font-bold bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-xl">حفظ استمراري مؤكد ⚡</span>
         </div>
 
-        <!-- حقل رفع الصورة من الجهاز أو الرابط -->
-        <div class="bg-[#0b0f19] border border-gray-700/60 rounded-xl p-4">
-          <label class="block text-sm font-semibold mb-2 text-emerald-400">📷 صورة المقال</label>
-          <div class="flex flex-col md:flex-row gap-3 items-center">
-            <label class="w-full md:w-auto flex-1 cursor-pointer bg-gray-800 hover:bg-gray-700 text-center py-3 px-4 rounded-xl border border-dashed border-gray-600 transition flex items-center justify-center gap-2 text-sm">
-              <span>📁 اختر صورة من جهازك</span>
-              <input type="file" id="post-image-file" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+        <form id="form-publish-news" onsubmit="handlePublishNews(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-extrabold text-gray-300 mb-1">عنوان الخبر الرئيسي *</label>
+              <input type="text" id="news-input-title" required placeholder="مثال: رسمياً.. الأهلي يحسم صفقة المهاجم الجديد" class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-gray-300 mb-1">البطولة / القسم *</label>
+              <select id="news-input-category" required class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors">
+                <option value="البطولة برو|botola">البطولة برو</option>
+                <option value="الدوري الإنجليزي الممتاز|PL">الدوري الإنجليزي الممتاز</option>
+                <option value="الدوري الإسباني|PD">الدوري الإسباني (الليغا)</option>
+                <option value="دوري أبطال أوروبا|CL">دوري أبطال أوروبا</option>
+                <option value="الدوري الإيطالي|seriea">الدوري الإيطالي</option>
+                <option value="الدوري الألماني|bundesliga">الدوري الألماني</option>
+                <option value="دولي|international">دولي</option>
+                <option value="الدوري الفرنسي|ligue1">الدوري الفرنسي</option>
+                <option value="الكرة العربية|arab">الكرة العربية</option>
+                <option value="أخبار عاجلة|international">تغطية خاصة وعاجلة</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-extrabold text-gray-300 mb-1">رابط الصورة (Image URL / ImgBB) *</label>
+              <input type="url" id="news-input-image" required value="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80" class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-gray-300 mb-1">اسم المحرر / الكاتب</label>
+              <input type="text" id="news-input-author" value="فريق التحرير - SPORT ZONE" class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-gray-300 mb-1">رابط المصدر الأصلي (اختياري)</label>
+            <input type="url" id="news-input-source" placeholder="https://example.com/original-article" class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-gray-300 mb-1">الكلمات المفتاحية (اختياري)</label>
+            <input type="text" id="news-input-keywords" placeholder="كرة القدم، انتقالات، المنتخب" class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-gray-300 mb-1">الملخص القصير (الذي يقدم المقال في البطاقة) *</label>
+            <textarea id="news-input-summary" rows="2" required placeholder="اكتب ملخصاً موجزاً من سطرين لتقديمه في الكارت..." class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-gray-300 mb-1">المحتوى الكامل للخبر (يظهر عند القراءة) *</label>
+            <textarea id="news-input-content" rows="5" required placeholder="اكتب التفاصيل الكاملة للخبر والتحليل الشامل هنا..." class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors"></textarea>
+          </div>
+
+          <div class="flex items-center gap-4 py-2">
+            <label class="flex items-center gap-2 text-xs font-bold text-gray-300 cursor-pointer">
+              <input type="checkbox" id="news-input-is-hero" checked class="w-4 h-4 rounded text-emerald-500 focus:ring-0 bg-gray-950 border-gray-800" />
+              <span>تعيين هذا الخبر كـ **الخبر البارز الرئيسي (Hero Section)** في الواجهة</span>
             </label>
-            <span class="text-gray-500 text-xs font-bold">أو</span>
-            <input type="url" id="post-image-url" placeholder="الصق رابط صورة خارجية..." class="flex-1 w-full bg-[#121820] border border-gray-700 rounded-xl p-3 text-sm focus:outline-none focus:border-emerald-500" dir="ltr" oninput="handleUrlInput(event)">
           </div>
 
-          <div id="image-preview-wrapper" class="mt-3 hidden">
-            <img id="image-preview" src="" class="max-h-48 rounded-xl object-cover border border-emerald-500/50">
-          </div>
-        </div>
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black text-sm transition-all shadow-lg shadow-emerald-500/25">
+            🚀 نشر الخبر فوراً إلى الصفحة الرئيسية
+          </button>
+        </form>
+      </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-semibold mb-2">القسم</label>
-            <select id="post-category" class="w-full bg-[#0b0f19] border border-gray-700 rounded-xl p-3 focus:outline-none focus:border-emerald-500">
-              <option value="دوري أبطال أوروبا">دوري أبطال أوروبا</option>
-              <option value="الدوري الإنجليزي">الدوري الإنجليزي</option>
-              <option value="الدوري الإسباني">الدوري الإسباني</option>
-              <option value="كرة القدم المغربية">كرة القدم المغربية</option>
-              <option value="رياضات أخرى">رياضات أخرى</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-semibold mb-2">الكاتب</label>
-            <input type="text" id="post-author" value="SPORT ZONE" class="w-full bg-[#0b0f19] border border-gray-700 rounded-xl p-3 focus:outline-none focus:border-emerald-500">
-          </div>
+      <!-- Published News List -->
+      <div class="glass-panel p-6 rounded-3xl border border-gray-800 bg-[#121824] shadow-2xl space-y-4">
+        <h4 class="text-base font-black text-white pb-3 border-b border-gray-800 flex items-center justify-between">
+          <span>المقالات الحية بالمنظومة</span>
+          <span id="news-count-badge" class="text-xs text-emerald-400 font-bold"></span>
+        </h4>
+        <div id="admin-news-list" class="space-y-3">
+          <!-- Dynamically populated -->
         </div>
+      </div>
 
-        <div>
-          <label class="block text-sm font-semibold mb-2">ملخص الخبر (يظهر في الواجهة)</label>
-          <input type="text" id="post-summary" placeholder="سطر ملخص للخبر..." class="w-full bg-[#0b0f19] border border-gray-700 rounded-xl p-3 focus:outline-none focus:border-emerald-500">
-        </div>
-
-        <div>
-          <label class="block text-sm font-semibold mb-2">نص المقال بالكامل</label>
-          <textarea id="post-content" rows="6" required placeholder="اكتب تفاصيل الخبر هنا..." class="w-full bg-[#0b0f19] border border-gray-700 rounded-xl p-3 focus:outline-none focus:border-emerald-500"></textarea>
-        </div>
-
-        <button type="submit" class="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-lg rounded-xl transition shadow-lg">🚀 نشر الخبر الآن</button>
-      </form>
     </div>
 
-    <!-- قائمة المنشورات الحالية وإمكانية حذفها -->
-    <h2 class="text-xl font-bold mb-4">المنشورات الحالية بالموقع</h2>
-    <div id="posts-list" class="space-y-3"></div>
-  </div>
+    <!-- Section 2: Ticker Management -->
+    <div id="section-admin-ticker" class="hidden space-y-8">
+      
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-gray-800 bg-[#121824] shadow-2xl space-y-4">
+        <h3 class="text-xl font-black text-white pb-3 border-b border-gray-800">إضافة خبر عاجل في الشريط</h3>
+        <form onsubmit="handleAddTickerItem(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-extrabold text-gray-300 mb-1">نص الخبر العاجل *</label>
+            <input type="text" id="ticker-input-text" required placeholder="🔥 عاجل: مواجهة مرتقبة بين ريال مدريد وبرشلونة..." class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-gray-950 font-black text-xs hover:opacity-90 transition-opacity">
+            🔥 إضافة للشريط العاجل
+          </button>
+        </form>
+      </div>
+
+      <div class="glass-panel p-6 rounded-3xl border border-gray-800 bg-[#121824]">
+        <h4 class="text-base font-black text-white mb-4 pb-2 border-b border-gray-800">قائمة الأخبار العاجلة</h4>
+        <div id="admin-ticker-list" class="space-y-2">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Section 3: Matches Management -->
+    <div id="section-admin-matches" class="hidden space-y-8">
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-gray-800 bg-[#121824] shadow-2xl space-y-4">
+        <h3 class="text-xl font-black text-white pb-3 border-b border-gray-800">تحديث مركز المباريات والنتائج</h3>
+        <form onsubmit="handleAddMatch(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-extrabold text-gray-300 mb-1">الفريق الأول (الأرض) *</label>
+              <input type="text" id="match-input-home" required placeholder="مثال: الأهلي" class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-gray-300 mb-1">الفريق الثاني (الضيف) *</label>
+              <input type="text" id="match-input-away" required placeholder="مثال: الزمالك" class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-extrabold text-gray-300 mb-1">نتيجة الفريق الأول</label>
+              <input type="number" id="match-input-home-score" min="0" value="0" class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-gray-300 mb-1">نتيجة الفريق الثاني</label>
+              <input type="number" id="match-input-away-score" min="0" value="0" class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-gray-300 mb-1">حالة المباراة *</label>
+              <select id="match-input-status" required class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white">
+                <option value="LIVE">مباشر ⚡</option>
+                <option value="FINISHED">انتهت 🏁</option>
+                <option value="SCHEDULED">لم تبدأ بعد</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-cyan-500 text-gray-950 font-black text-xs hover:bg-cyan-400 transition-colors">
+            ⚽ حفظ وتحديث المباراة
+          </button>
+        </form>
+      </div>
+
+      <div class="glass-panel p-6 rounded-3xl border border-gray-800 bg-[#121824]">
+        <h4 class="text-base font-black text-white mb-4 pb-2 border-b border-gray-800">المباريات الحالية</h4>
+        <div id="admin-matches-list" class="space-y-2">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </div>
+
+  </main>
 
   <script>
     const STORAGE_KEY = 'sz_sports_data_v5';
-    const PASSWORD = 'charafsportzon';
-    let currentImageData = '';
+    const MANUAL_POSTS_KEY = 'sz_manual_posts';
+    const DEFAULT_FALLBACK_IMAGE = './assets/sport-zone-default.svg';
+    let SPORTS_DATA = { news: [], ticker: [], matches: [] };
 
-    function checkPassword() {
-      const input = document.getElementById('admin-pass').value;
-      if (input === PASSWORD) {
-        document.getElementById('login-modal').style.display = 'none';
-        loadPostsList();
-      } else {
-        document.getElementById('pass-error').classList.remove('hidden');
-      }
-    }
+    function getAdminData() {
+      let data = JSON.parse(JSON.stringify(SPORTS_DATA));
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const savedData = JSON.parse(saved);
+          const newsById = new Map(data.news.map(item => [String(item.id), item]));
+          (Array.isArray(savedData.news) ? savedData.news : []).forEach(item => newsById.set(String(item.id), item));
+          data = {
+            ...data,
+            ...savedData,
+            news: [...newsById.values()],
+            ticker: Array.isArray(savedData.ticker) ? savedData.ticker : data.ticker,
+            matches: Array.isArray(savedData.matches) ? savedData.matches : data.matches
+          };
+        }
+      } catch (e) {}
 
-    function handleFileSelect(e) {
-      const file = e.target.files[0];
-      if (!file) return;
+      let manual = [];
+      try {
+        const mSaved = localStorage.getItem(MANUAL_POSTS_KEY);
+        if (mSaved) manual = JSON.parse(mSaved);
+      } catch (e) {}
 
-      const reader = new FileReader();
-      reader.onload = function(event) {
-        const img = new Image();
-        img.src = event.target.result;
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 950;
-          const scale = MAX_WIDTH / img.width;
-          canvas.width = img.width > MAX_WIDTH ? MAX_WIDTH : img.width;
-          canvas.height = img.width > MAX_WIDTH ? (img.height * scale) : img.height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          currentImageData = canvas.toDataURL('image/jpeg', 0.82);
-          
-          document.getElementById('image-preview').src = currentImageData;
-          document.getElementById('image-preview-wrapper').classList.remove('hidden');
-          document.getElementById('post-image-url').value = '';
-        };
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function handleUrlInput(e) {
-      const url = e.target.value.trim();
-      if (url) {
-        currentImageData = url;
-        document.getElementById('image-preview').src = url;
-        document.getElementById('image-preview-wrapper').classList.remove('hidden');
-      } else {
-        currentImageData = '';
-        document.getElementById('image-preview-wrapper').classList.add('hidden');
-      }
-    }
-
-    function getData() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try { return JSON.parse(saved); } catch(e) {}
-      }
-      return { news: [], ticker: [] };
-    }
-
-    function publishPost(e) {
-      e.preventDefault();
-      const title = document.getElementById('post-title').value.trim();
-      const content = document.getElementById('post-content').value.trim();
-      const summary = document.getElementById('post-summary').value.trim() || title;
-      const category = document.getElementById('post-category').value;
-      const author = document.getElementById('post-author').value || 'SPORT ZONE';
+      if (!Array.isArray(data.news)) data.news = [];
       
-      let image = currentImageData || document.getElementById('post-image-url').value.trim();
-      if (!image) {
-        image = 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80';
+      const manualIds = new Set(manual.map(m => m.id));
+      const filteredExisting = data.news.filter(n => !manualIds.has(n.id));
+      data.news = [...manual, ...filteredExisting];
+
+      return data;
+    }
+
+    function saveAdminData(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = `px-5 py-3 rounded-2xl text-xs font-bold text-white shadow-2xl flex items-center gap-2 transition-all duration-300 transform translate-y-2 ${type === 'success' ? 'bg-emerald-500/90 border border-emerald-400/40' : 'bg-red-500/90 border border-red-400/40'}`;
+      toast.innerHTML = `<span>${type === 'success' ? '✅' : '⚠️'}</span> <span>${message}</span>`;
+      
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function switchAdminTab(tabName) {
+      document.getElementById('section-admin-news').classList.add('hidden');
+      document.getElementById('section-admin-ticker').classList.add('hidden');
+      document.getElementById('section-admin-matches').classList.add('hidden');
+
+      document.getElementById('tab-btn-news').className = "px-5 py-2.5 rounded-xl text-xs font-extrabold text-gray-400 hover:text-white";
+      document.getElementById('tab-btn-ticker').className = "px-5 py-2.5 rounded-xl text-xs font-extrabold text-gray-400 hover:text-white";
+      document.getElementById('tab-btn-matches').className = "px-5 py-2.5 rounded-xl text-xs font-extrabold text-gray-400 hover:text-white";
+
+      if (tabName === 'news') {
+        document.getElementById('section-admin-news').classList.remove('hidden');
+        document.getElementById('tab-btn-news').className = "px-5 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-500 text-gray-950 shadow-md";
+      } else if (tabName === 'ticker') {
+        document.getElementById('section-admin-ticker').classList.remove('hidden');
+        document.getElementById('tab-btn-ticker').className = "px-5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-gray-950 shadow-md";
+      } else if (tabName === 'matches') {
+        document.getElementById('section-admin-matches').classList.remove('hidden');
+        document.getElementById('tab-btn-matches').className = "px-5 py-2.5 rounded-xl text-xs font-extrabold bg-cyan-500 text-gray-950 shadow-md";
+      }
+    }
+
+    function renderAdminDashboard() {
+      const data = getAdminData();
+      
+      // Render News List
+      const newsListContainer = document.getElementById('admin-news-list');
+      const newsCountBadge = document.getElementById('news-count-badge');
+      if (newsCountBadge) newsCountBadge.textContent = `${data.news.length} خبر`;
+
+      if (newsListContainer) {
+        if (data.news.length === 0) {
+          newsListContainer.innerHTML = `<div class="text-center py-6 text-xs text-gray-400">لا توجد أخبار منشورة حالياً</div>`;
+        } else {
+          newsListContainer.innerHTML = data.news.map(item => {
+            const imgSrc = item.image || item.imageUrl || item.img || DEFAULT_FALLBACK_IMAGE;
+            const isSourceArticle = SPORTS_DATA.news.some(sourceItem => String(sourceItem.id) === String(item.id));
+
+            return `
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-2xl bg-gray-950 border ${item.isManual ? 'border-emerald-500/50 bg-emerald-950/10' : 'border-gray-800'} gap-4">
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                  <img src="${imgSrc}" alt="" class="w-14 h-14 rounded-xl object-cover shrink-0 block" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='${DEFAULT_FALLBACK_IMAGE}';" />
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center gap-2">
+                      ${item.isHero ? '<span class="px-2 py-0.5 text-[9px] font-black bg-amber-500 text-gray-950 rounded">HERO</span>' : ''}
+                      ${item.isManual ? '<span class="px-2 py-0.5 text-[9px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded">يدوي ✍️</span>' : ''}
+                      ${isSourceArticle ? '<span class="px-2 py-0.5 text-[9px] font-black bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded">ملف البيانات</span>' : ''}
+                      <span class="text-[10px] text-gray-400 font-bold">${item.category || 'خبر رياضي'}</span>
+                    </div>
+                    <h5 class="text-xs font-extrabold text-white truncate">${item.title}</h5>
+                    <p class="text-[11px] text-gray-400 line-clamp-1">${item.summary || ''}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                  ${isSourceArticle ? '<span class="text-[10px] text-gray-500">يُدار من ملف الأخبار</span>' : `<button onclick="handleDeleteNews('${item.id}')" class="px-3.5 py-1.5 rounded-xl bg-red-500/10 text-red-400 text-xs font-bold hover:bg-red-500/20 border border-red-500/30 transition-colors">حذف</button>`}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
       }
 
-      const newPost = {
-        id: 'manual-post-' + Date.now(),
+      // Render Ticker List
+      const tickerListContainer = document.getElementById('admin-ticker-list');
+      if (tickerListContainer) {
+        const tickerItems = data.ticker || [];
+        if (tickerItems.length === 0) {
+          tickerListContainer.innerHTML = `<div class="text-center py-4 text-xs text-gray-400">لا توجد عناصر بالخبر العاجل</div>`;
+        } else {
+          tickerListContainer.innerHTML = tickerItems.map((item, idx) => `
+            <div class="flex items-center justify-between p-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-gray-200">
+              <span class="truncate flex-1 font-bold">⚽ ${item}</span>
+              <button onclick="handleDeleteTicker(${idx})" class="px-3 py-1 rounded-lg bg-red-500/10 text-red-400 font-bold hover:bg-red-500/20 border border-red-500/20">
+                حذف
+              </button>
+            </div>
+          `).join('');
+        }
+      }
+
+      // Render Matches List
+      const matchesListContainer = document.getElementById('admin-matches-list');
+      if (matchesListContainer) {
+        const matches = data.matches || [];
+        if (matches.length === 0) {
+          matchesListContainer.innerHTML = `<div class="text-center py-4 text-xs text-gray-400">لا توجد مباريات مضافة</div>`;
+        } else {
+          matchesListContainer.innerHTML = matches.map((m, idx) => `
+            <div class="flex items-center justify-between p-3 rounded-xl bg-gray-950 border border-gray-800 text-xs font-bold text-white">
+              <div class="flex items-center gap-3">
+                <span>${m.homeTeam?.name || m.home} (${m.homeTeam?.score ?? m.homeScore ?? 0})</span>
+                <span class="text-emerald-400">VS</span>
+                <span>${m.awayTeam?.name || m.away} (${m.awayTeam?.score ?? m.awayScore ?? 0})</span>
+              </div>
+              <button onclick="handleDeleteMatch(${idx})" class="px-3 py-1 rounded-lg bg-red-500/10 text-red-400 text-xs font-bold hover:bg-red-500/20">
+                حذف
+              </button>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    function handlePublishNews(event) {
+      event.preventDefault();
+      const title = document.getElementById('news-input-title').value.trim();
+      const categoryVal = document.getElementById('news-input-category').value.split('|');
+      const category = categoryVal[0];
+      const categorySlug = categoryVal[1] || 'premier';
+      const keywords = document.getElementById('news-input-keywords').value.trim();
+      const rawImage = document.getElementById('news-input-image').value.trim();
+      const image = rawImage || DEFAULT_FALLBACK_IMAGE;
+      const author = document.getElementById('news-input-author').value.trim();
+      const sourceUrl = document.getElementById('news-input-source').value.trim() || null;
+      const summary = document.getElementById('news-input-summary').value.trim();
+      const content = document.getElementById('news-input-content').value.trim();
+      const isHero = document.getElementById('news-input-is-hero').checked;
+
+      const newArticle = {
+        id: 'manual-' + Date.now(),
+        isManual: true,
         title: title,
-        summary: summary,
-        content: content,
         category: category,
-        categorySlug: 'premier',
+        categorySlug: categorySlug,
+        league: categorySlug,
+        keywords: keywords,
         image: image,
         imageUrl: image,
         img: image,
-        author: author,
-        date: 'منذ قليل',
-        readTime: '3 دقائق',
-        views: Math.floor(Math.random() * 500) + 150,
-        sourceUrl: '#',
-        link: '#',
-        url: '#',
-        isHero: false,
-        isTrending: true,
-        isMostRead: false,
-        isManual: true,
-        comments: []
+        author: author || "فريق التحرير - SPORT ZONE",
+        summary: summary,
+        content: content,
+        date: "منذ لحظات ⚡",
+        publishedAt: new Date().toISOString(),
+        readTime: "3 دقائق",
+        views: Math.floor(Math.random() * 5000) + 1200,
+        sourceUrl: sourceUrl,
+        isHero: isHero,
+        isTrending: true
       };
 
-      const data = getData();
-      if (!Array.isArray(data.news)) data.news = [];
-      data.news.unshift(newPost); // إدراج المقال في أول القائمة
+      let manualPosts = [];
+      try {
+        const saved = localStorage.getItem(MANUAL_POSTS_KEY);
+        if (saved) manualPosts = JSON.parse(saved);
+      } catch (e) {}
 
+      if (isHero) {
+        manualPosts.forEach(p => p.isHero = false);
+      }
+
+      manualPosts.unshift(newArticle);
+      localStorage.setItem(MANUAL_POSTS_KEY, JSON.stringify(manualPosts));
+
+      const data = getAdminData();
       if (!Array.isArray(data.ticker)) data.ticker = [];
-      data.ticker.unshift(title);
-
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      alert(' تم نشر الخبر بنجاح!');
-      document.getElementById('post-form').reset();
-      currentImageData = '';
-      document.getElementById('image-preview-wrapper').classList.add('hidden');
-      loadPostsList();
-    }
-
-    function deletePost(id) {
-      if (confirm('هل أنت متأكد من حذف هذا المقال؟')) {
-        const data = getData();
-        data.news = (data.news || []).filter(item => item.id !== id);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        loadPostsList();
+      
+      if (isHero) {
+        data.news.forEach(p => p.isHero = false);
       }
-    }
-
-    function loadPostsList() {
-      const data = getData();
-      const listEl = document.getElementById('posts-list');
-      listEl.innerHTML = '';
-
-      const manualItems = (data.news || []).filter(item => 
-        item.isManual || (item.id && item.id.toString().startsWith('manual'))
-      );
-
-      if (manualItems.length === 0) {
-        listEl.innerHTML = '<p class="text-gray-500 text-sm">لا توجد مقالات منشورة حالياً.</p>';
-        return;
+      
+      data.news.unshift(newArticle);
+      
+      // إضافة عنوان الخبر تلقائياً للشريط العاجل
+      const tickerText = `🔥 عاجل: ${title}`;
+      if (!data.ticker.includes(tickerText)) {
+        data.ticker.unshift(tickerText);
       }
 
-      manualItems.forEach(item => {
-        const itemEl = document.createElement('div');
-        itemEl.className = 'flex items-center justify-between p-4 bg-[#121820] border border-gray-800 rounded-xl';
-        itemEl.innerHTML = `
-          <div class="flex items-center gap-4">
-            <img src="${item.image || item.imageUrl}" class="w-12 h-12 rounded-lg object-cover">
-            <div>
-              <h3 class="font-bold text-sm text-white">${item.title}</h3>
-              <span class="text-xs text-emerald-400">${item.category} - ${item.date}</span>
-            </div>
-          </div>
-          <button onclick="deletePost('${item.id}')" class="px-3 py-1.5 bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white rounded-lg text-xs transition">حذف</button>
-        `;
-        listEl.appendChild(itemEl);
-      });
+      saveAdminData(data);
+
+      try {
+        window.dispatchEvent(new Event('storage'));
+      } catch (e) {}
+
+      showToast("تم نشر الخبر بنجاح! سيظهر فورياً في الصفحة الرئيسية كـ Hero/أخبار عاجلة.");
+      document.getElementById('form-publish-news').reset();
+      renderAdminDashboard();
     }
+
+    function handleDeleteNews(id) {
+      let manualPosts = [];
+      try {
+        const saved = localStorage.getItem(MANUAL_POSTS_KEY);
+        if (saved) manualPosts = JSON.parse(saved);
+      } catch (e) {}
+
+      manualPosts = manualPosts.filter(p => p.id !== id);
+      localStorage.setItem(MANUAL_POSTS_KEY, JSON.stringify(manualPosts));
+
+      const data = getAdminData();
+      data.news = data.news.filter(p => p.id !== id);
+      saveAdminData(data);
+
+      try {
+        window.dispatchEvent(new Event('storage'));
+      } catch (e) {}
+
+      showToast("تم حذف الخبر بنجاح");
+      renderAdminDashboard();
+    }
+
+    function handleAddTickerItem(event) {
+      event.preventDefault();
+      const text = document.getElementById('ticker-input-text').value.trim();
+      if (!text) return;
+
+      const data = getAdminData();
+      if (!Array.isArray(data.ticker)) data.ticker = [];
+      data.ticker.unshift(text);
+      saveAdminData(data);
+
+      try {
+        window.dispatchEvent(new Event('storage'));
+      } catch (e) {}
+
+      document.getElementById('ticker-input-text').value = '';
+      showToast("تم إضافة الخبر إلى الشريط العاجل بنجاح");
+      renderAdminDashboard();
+    }
+
+    function handleDeleteTicker(index) {
+      const data = getAdminData();
+      if (Array.isArray(data.ticker)) {
+        data.ticker.splice(index, 1);
+        saveAdminData(data);
+      }
+
+      try {
+        window.dispatchEvent(new Event('storage'));
+      } catch (e) {}
+
+      showToast("تم حذف عنصر الشريط العاجل");
+      renderAdminDashboard();
+    }
+
+    function handleAddMatch(event) {
+      event.preventDefault();
+      const home = document.getElementById('match-input-home').value.trim();
+      const away = document.getElementById('match-input-away').value.trim();
+      const homeScore = parseInt(document.getElementById('match-input-home-score').value) || 0;
+      const awayScore = parseInt(document.getElementById('match-input-away-score').value) || 0;
+      const status = document.getElementById('match-input-status').value;
+
+      const newMatch = {
+        id: 'match-manual-' + Date.now(),
+        homeTeam: { name: home, score: homeScore },
+        awayTeam: { name: away, score: awayScore },
+        home: home,
+        away: away,
+        homeScore: homeScore,
+        awayScore: awayScore,
+        status: status,
+        date: "اليوم"
+      };
+
+      const data = getAdminData();
+      if (!Array.isArray(data.matches)) data.matches = [];
+      data.matches.unshift(newMatch);
+      saveAdminData(data);
+
+      try {
+        window.dispatchEvent(new Event('storage'));
+      } catch (e) {}
+
+      showToast("تم حفظ وتحديث نتيجة المباراة بنجاح");
+      renderAdminDashboard();
+    }
+
+    function handleDeleteMatch(index) {
+      const data = getAdminData();
+      if (Array.isArray(data.matches)) {
+        data.matches.splice(index, 1);
+        saveAdminData(data);
+      }
+
+      try {
+        window.dispatchEvent(new Event('storage'));
+      } catch (e) {}
+
+      showToast("تم حذف المباراة بنجاح");
+      renderAdminDashboard();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      fetch('./data/sports-data.json')
+        .then(response => {
+          if (!response.ok) throw new Error(`Unable to load sports-data.json (${response.status})`);
+          return response.json();
+        })
+        .then(data => {
+          if (!data || !Array.isArray(data.news)) throw new Error('sports-data.json must contain a news array');
+          SPORTS_DATA = data;
+          renderAdminDashboard();
+        })
+        .catch(error => {
+          console.error('Failed to load canonical sports news:', error);
+          showToast('تعذر تحميل ملف الأخبار الأساسي', 'error');
+          renderAdminDashboard();
+        });
+
+      document.getElementById('btn-export-json').onclick = () => {
+        const data = getAdminData();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sz_sports_data_v5.json';
+        a.click();
+        showToast("تم تصوير وتنزيل ملف البيانات JSON بنجاح");
+      };
+
+      document.getElementById('btn-reset-data').onclick = () => {
+        if (confirm("هل أنت تأكد من إجبار إعادة ضبط كلاً من الأخبار المحلية واستبدال البيانات المصنعة؟")) {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(MANUAL_POSTS_KEY);
+          try {
+            window.dispatchEvent(new Event('storage'));
+          } catch (e) {}
+          showToast("تمت إعادة ضبط البيانات بنجاح", "warning");
+          setTimeout(() => location.reload(), 800);
+        }
+      };
+    });
   </script>
 </body>
 </html>

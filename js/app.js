@@ -4,26 +4,24 @@
 
   const CACHE_TTL_MS = 10 * 60 * 1000;
   const API_LEAGUES = ['PL', 'PD', 'SA', 'BL1', 'CL', 'FL1'];
-  const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80';
+  const API_LEAGUE_FOR_FILTER = { ligue1: 'FL1', seriea: 'SA', bundesliga: 'BL1' };
+  const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
+  const FALLBACK_IMAGE = './assets/sport-zone-default.svg';
   const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
   const LEAGUE_NAMES = {
     all: 'الرئيسية', botola: 'البطولة برو 🇲🇦', PL: 'الدوري الإنجليزي 🏴',
     PD: 'الدوري الإسباني 🇪🇸', SA: 'الدوري الإيطالي 🇮🇹',
-    BL1: 'الدوري الألماني 🇩🇪', FL1: 'الدوري الفرنسي 🇫🇷', CL: 'دوري أبطال أوروبا 🏆'
+    BL1: 'الدوري الألماني 🇩🇪', FL1: 'الدوري الفرنسي 🇫🇷', CL: 'دوري أبطال أوروبا 🏆',
+    international: 'دولي', ligue1: 'الدوري الفرنسي', seriea: 'الدوري الإيطالي',
+    bundesliga: 'الدوري الألماني', arab: 'الكرة العربية'
   };
-  const DEFAULT_NEWS = [
-    { id: 'art-botola-101', league: 'botola', title: 'رسمياً | رفع منحة بطل البطولة الاحترافية إلى 10 ملايين درهم (مليار سنتيم)', summary: 'قررت الجامعة الملكية المغربية لكرة القدم زيادة الجوائز المالية المخصصة لأندية البطولة الاحترافية لدعم التنافسية بمختلف الأندية الوطنية.', content: 'أعلنت الجامعة الملكية المغربية لكرة القدم عن رفع القيمة المالية المخصصة لبطل البطولة الاحترافية إلى 10 ملايين درهم، وذلك بهدف تحفيز الأندية ودعم التنافسية في المشهد الكروي الوطني.', category: 'البطولة برو 🇲🇦', date: 'اليوم', author: 'فريق التحرير - SPORT ZONE', image: FALLBACK_IMAGE, isHero: true },
-    { id: 'art-pl-102', league: 'PL', title: 'غزو مغربي للدوري الإنجليزي الممتاز: تألق لافت للنجوم المغاربة', summary: 'تقرير خاص حول البصمة التي يتركها اللاعبون المغاربة في أقوى دوريات العالم.', content: 'واصل النجوم المغاربة التألق في الملاعب الإنجليزية بتقديم عروض كروية استثنائية رفقة أنديتهم.', category: 'الدوري الإنجليزي', date: 'اليوم', author: 'د. طارق الأحمد', image: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=80' },
-    { id: 'art-pd-103', league: 'PD', title: 'صراع الصدارة يشتعل بالليغا: برشلونة وريال مدريد في مواجهة مرتقبة', summary: 'تحليل شامل لآخر استعدادات الفريقين للمواجهة المرتقبة في الدوري الإسباني.', content: 'تتوجه أنظار عشاق الكرة العالمية نحو المواجهة المرتقبة بين الغريمين التقليديين ريال مدريد وبرشلونة.', category: 'الدوري الإسباني', date: 'أمس', author: 'متابعات أوروبا', image: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80' }
-  ];
+  const NEWS_ONLY_LEAGUES = ['botola', 'international', 'arab'];
   const FALLBACK_STANDINGS = {
-    all: [{ position: 1, team: { name: 'الجيش الملكي', crest: FALLBACK_CREST }, playedGames: 12, points: 28 }, { position: 2, team: { name: 'برشلونة', crest: FALLBACK_CREST }, playedGames: 9, points: 24 }, { position: 3, team: { name: 'ليفربول', crest: FALLBACK_CREST }, playedGames: 7, points: 18 }],
-    botola: [{ position: 1, team: { name: 'الجيش الملكي', crest: FALLBACK_CREST }, playedGames: 12, points: 28 }, { position: 2, team: { name: 'الرجاء الرياضي', crest: FALLBACK_CREST }, playedGames: 12, points: 27 }, { position: 3, team: { name: 'نهضة بركان', crest: FALLBACK_CREST }, playedGames: 12, points: 24 }],
+    all: [{ position: 1, team: { name: 'برشلونة', crest: FALLBACK_CREST }, playedGames: 9, points: 24 }, { position: 2, team: { name: 'ليفربول', crest: FALLBACK_CREST }, playedGames: 7, points: 18 }],
     PL: [{ position: 1, team: { name: 'ليفربول', crest: FALLBACK_CREST }, playedGames: 16, points: 39 }, { position: 2, team: { name: 'أرسنال', crest: FALLBACK_CREST }, playedGames: 16, points: 33 }, { position: 3, team: { name: 'مانشستر سيتي', crest: FALLBACK_CREST }, playedGames: 16, points: 30 }],
     PD: [{ position: 1, team: { name: 'برشلونة', crest: FALLBACK_CREST }, playedGames: 17, points: 38 }, { position: 2, team: { name: 'ريال مدريد', crest: FALLBACK_CREST }, playedGames: 17, points: 37 }]
   };
   const FALLBACK_MATCHES = [
-    { id: 'm6', league: 'botola', leagueName: 'البطولة المغربية', home: 'الوداد الرياضي', away: 'الرجاء الرياضي', scoreDisplay: '20:00 GMT', statusText: 'مباشر ⚡', date: utcDate(0), dateCategory: 'today', kickoff: `${utcDate(0)}T20:00:00.000Z`, isLive: true, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST },
     { id: 'm7', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'مانشستر سيتي', away: 'ليفربول', scoreDisplay: '17:30 GMT', statusText: 'اليوم GMT', date: utcDate(0), dateCategory: 'today', kickoff: `${utcDate(0)}T17:30:00.000Z`, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST },
     { id: 'm10', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'أرسنال', away: 'تشيلسي', scoreDisplay: '18:00 GMT', statusText: 'الغد GMT', date: utcDate(1), dateCategory: 'tomorrow', kickoff: `${utcDate(1)}T18:00:00.000Z`, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST }
   ];
@@ -31,6 +29,7 @@
   const state = { activeLeague: 'all', selectedDateFilter: 'today', searchQuery: '', activeSingleArticleId: null };
   let matches = FALLBACK_MATCHES.slice();
   let standings = Object.assign({}, FALLBACK_STANDINGS);
+  let sourceNews = [];
 
   function escapeHTML(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[char]);
@@ -42,6 +41,17 @@
 
   function readStorage(key, fallback) {
     try { return safeReadJSON(localStorage.getItem(key), fallback); } catch (_) { return fallback; }
+  }
+
+  function apiLeagueForFilter(code) {
+    return API_LEAGUE_FOR_FILTER[code] || code;
+  }
+
+  function normalizeLeagueFilter(code) {
+    if (code === 'SA') return 'seriea';
+    if (code === 'BL1') return 'bundesliga';
+    if (code === 'FL1') return 'ligue1';
+    return code;
   }
 
   function cachedFetch(key, url) {
@@ -111,29 +121,43 @@
   }
 
   function getNews() {
-    const data = readStorage('sz_sports_data_v5', {});
     const manualPosts = readStorage('sz_manual_posts', []);
-    const posts = [...(Array.isArray(data.news) ? data.news : []), ...(Array.isArray(manualPosts) ? manualPosts : [])];
+    const posts = [...(Array.isArray(manualPosts) ? manualPosts : []), ...sourceNews];
     const seen = new Set();
-    const combined = [...posts, ...DEFAULT_NEWS].filter(post => {
+    const combined = posts.filter(post => {
       if (!post || !post.id || seen.has(String(post.id))) return false;
       seen.add(String(post.id));
       return true;
     });
-    return combined.map(post => ({ ...post, summary: post.summary || post.content || '', image: post.image || post.imageUrl || FALLBACK_IMAGE }));
+    return combined
+      .map((post, index) => ({
+        ...post,
+        summary: post.summary || post.content || '',
+        image: post.image || post.imageUrl || FALLBACK_IMAGE,
+        originalIndex: index,
+        publishedTimestamp: Date.parse(post.publishedAt || post.createdAt || '') || null
+      }))
+      .sort((a, b) => {
+        if (a.publishedTimestamp && b.publishedTimestamp) return b.publishedTimestamp - a.publishedTimestamp;
+        if (a.publishedTimestamp) return -1;
+        if (b.publishedTimestamp) return 1;
+        return a.originalIndex - b.originalIndex;
+      })
+      .map(({ originalIndex, publishedTimestamp, ...post }) => post);
   }
 
   function filteredNews() {
     let list = getNews();
-    if (state.activeLeague !== 'all') list = list.filter(item => item.league === state.activeLeague || (item.category || '').includes(state.activeLeague));
-    if (state.searchQuery) list = list.filter(item => `${item.title || ''} ${item.summary || ''} ${item.category || ''}`.toLowerCase().includes(state.searchQuery));
+    if (state.activeLeague !== 'all') list = list.filter(item => item.league === state.activeLeague || item.categorySlug === state.activeLeague || (item.category || '').includes(state.activeLeague));
+    if (state.searchQuery) list = list.filter(item => `${item.title || ''} ${item.summary || ''} ${item.category || ''} ${item.keywords || ''}`.toLowerCase().includes(state.searchQuery));
     return list;
   }
 
   function filteredMatches() {
     const selectedDate = state.selectedDateFilter === 'yesterday' ? utcDate(-1) : state.selectedDateFilter === 'tomorrow' ? utcDate(1) : utcDate(0);
+    const selectedLeague = apiLeagueForFilter(state.activeLeague);
     return matches
-      .filter(match => match.date === selectedDate && (state.activeLeague === 'all' || match.league === state.activeLeague))
+      .filter(match => match.league !== 'botola' && match.date === selectedDate && (state.activeLeague === 'all' || match.league === selectedLeague))
       .sort((a, b) => (a.kickoff || '').localeCompare(b.kickoff || ''));
   }
 
@@ -151,7 +175,7 @@
     const title = document.getElementById('currentLeagueStandingsTitle');
     if (title) title.textContent = LEAGUE_NAMES[state.activeLeague] || LEAGUE_NAMES.all;
     if (!container) return;
-    const rows = (standings[state.activeLeague] || standings.all || []).slice().sort((a, b) =>
+    const rows = (standings[apiLeagueForFilter(state.activeLeague)] || standings.all || []).slice().sort((a, b) =>
       (Number(b.points) - Number(a.points)) ||
       ((Number(b.gf) - Number(b.ga)) - (Number(a.gf) - Number(a.ga))) ||
       (Number(b.gf) - Number(a.gf))
@@ -199,6 +223,11 @@
   function render() {
     renderArticle();
     if (state.activeSingleArticleId) return;
+    const newsOnly = NEWS_ONLY_LEAGUES.includes(state.activeLeague);
+    ['tickerMatchesSection', 'matchScheduleWidget', 'standingsWidget'].forEach(id => {
+      const element = document.getElementById(id);
+      if (element) element.classList.toggle('hidden', newsOnly);
+    });
     renderMatches();
     renderStandings();
     renderNews();
@@ -206,6 +235,7 @@
   }
 
   function loadMatches(league) {
+    if (!ENABLE_LIVE_API) return;
     fetchLeagueMatches(league).then(data => {
       matches = matches.filter(match => match.league !== league).concat(data);
       renderMatches();
@@ -213,6 +243,7 @@
   }
 
   function switchLeague(code) {
+    code = normalizeLeagueFilter(code);
     if (!code || !Object.prototype.hasOwnProperty.call(LEAGUE_NAMES, code)) return;
     state.activeLeague = code;
     state.activeSingleArticleId = null;
@@ -224,10 +255,16 @@
       button.classList.toggle('bg-[#1b2a3a]', !active);
       button.classList.toggle('text-gray-300', !active);
     });
+    const categorySelect = document.getElementById('categoryFilterSelect');
+    if (categorySelect) categorySelect.value = code;
+    document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
+      button.classList.toggle('is-active', button.dataset.filterLeague === code);
+    });
     render();
-    if (code !== 'all' && code !== 'botola') {
-      fetchLeagueStandings(code).then(rows => { if (rows.length) standings[code] = rows; renderStandings(); }).catch(error => console.warn(`Unable to load ${code} standings from /api/sports`, error));
-      loadMatches(code);
+    const apiLeague = apiLeagueForFilter(code);
+    if (ENABLE_LIVE_API && API_LEAGUES.includes(apiLeague)) {
+      fetchLeagueStandings(apiLeague).then(rows => { if (rows.length) standings[apiLeague] = rows; renderStandings(); }).catch(error => console.warn(`Unable to load ${apiLeague} standings from /api/sports`, error));
+      loadMatches(apiLeague);
     }
   }
 
@@ -275,6 +312,11 @@
 
   function init() {
     document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
+    const categorySelect = document.getElementById('categoryFilterSelect');
+    if (categorySelect) categorySelect.addEventListener('change', () => switchLeague(categorySelect.value));
+    document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
+      button.addEventListener('click', () => switchLeague(button.dataset.filterLeague));
+    });
     document.querySelectorAll('#dateTabsContainer .date-tab-btn').forEach(button => button.addEventListener('click', () => switchDate(button.dataset.date)));
     const search = document.getElementById('searchInput');
     if (search) search.addEventListener('input', event => { state.searchQuery = event.target.value.trim().toLowerCase(); renderNews(); });
@@ -284,6 +326,17 @@
     window.addEventListener('popstate', checkRoute);
     window.addEventListener('storage', event => { if (['sz_sports_data_v5', 'sz_manual_posts'].includes(event.key)) render(); });
     render();
+    fetch('./data/sports-data.json')
+      .then(response => {
+        if (!response.ok) throw new Error(`Unable to load sports-data.json (${response.status})`);
+        return response.json();
+      })
+      .then(data => {
+        if (!data || !Array.isArray(data.news)) throw new Error('sports-data.json must contain a news array');
+        sourceNews = data.news;
+        renderNews();
+      })
+      .catch(error => console.error('Failed to load canonical sports news:', error));
     API_LEAGUES.forEach(loadMatches);
     window.addEventListener('click', event => { if (event.target?.id === 'match-details-modal') window.closeMatchModal(); });
   }

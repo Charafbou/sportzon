@@ -181,3 +181,154 @@ img[alt*="crest"] {
 img {
   referrerpolicy: no-referrer;
 }
+
+#leagueNavContainer {
+  justify-content: flex-start;
+}
+
+#leagueNavContainer .league-tab-btn {
+  padding: 0.32rem 0.56rem;
+  gap: 0.25rem;
+  border-radius: 0.65rem;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.league-filter-label {
+  flex: 0 0 auto;
+}
+
+.league-category-select {
+  min-width: 8.5rem;
+  max-width: 12rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.65rem;
+  background: #0d151f;
+  color: #e5e7eb;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  font-size: 0.72rem;
+  outline: none;
+}
+
+.league-category-select:focus {
+  border-color: var(--brand-cyan);
+}
+
+.quick-category-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.quick-category-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.6rem 0.45rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.8rem;
+  background: var(--bg-card);
+  color: #d1d5db;
+  font-size: 0.78rem;
+  font-weight: 800;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.quick-category-tile:hover,
+.quick-category-tile.is-active {
+  border-color: rgba(0, 180, 216, 0.6);
+  background: rgba(0, 180, 216, 0.14);
+  color: #7dd3fc;
+}
+
+.quick-category-tile span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-category-icon {
+  flex: 0 0 auto;
+}
+
+#matchCenterSection {
+  max-width: 25rem;
+}
+
+#matchScheduleWidget,
+#standingsWidget {
+  padding: 0.8rem;
+  border-radius: 1rem;
+}
+
+#todayMatchesWidget {
+  max-height: 15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#todayMatchesWidget > button {
+  padding: 0.55rem 0.65rem;
+}
+
+#standingsTableBody {
+  max-height: 17rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#standingsTableBody > div {
+  padding: 0.45rem 0.6rem;
+}
+
+#heroArticleContainer > article > .relative {
+  height: clamp(15rem, 29vw, 21rem);
+}
+
+#newsGridContainer article > div:first-child {
+  height: 10rem;
+}
+
+@media (max-width: 900px) {
+  .quick-category-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  #leagueNavContainer {
+    gap: 0.35rem;
+  }
+
+  #leagueNavContainer .league-tab-btn {
+    padding: 0.28rem 0.42rem;
+    font-size: 0.67rem;
+  }
+
+  .league-category-select {
+    min-width: 7.5rem;
+    max-width: 10rem;
+    padding: 0.3rem 0.45rem;
+    font-size: 0.68rem;
+  }
+
+  .quick-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .quick-category-tile {
+    justify-content: flex-start;
+    padding: 0.55rem;
+    font-size: 0.74rem;
+  }
+
+  #matchCenterSection {
+    max-width: none;
+  }
+}

@@ -53,22 +53,6 @@ const FALLBACK_MATCHES = {
       isFinished: true
     }
   ],
-  botola: [
-    {
-      id: 'fb-botola-1',
-      league: 'botola',
-      leagueName: 'البطولة المغربية',
-      home: 'الوداد الرياضي',
-      away: 'الرجاء الرياضي',
-      homeCrest: FALLBACK_CREST,
-      awayCrest: FALLBACK_CREST,
-      scoreDisplay: '20:00 GMT',
-      statusText: 'مباشر ⚡',
-      dateCategory: 'today',
-      isLive: true,
-      isFinished: false
-    }
-  ]
 };
 
 const FALLBACK_STANDINGS = {
@@ -209,9 +193,9 @@ export class SportsApiService {
   }
 
   async fetchLeagueMatches(leagueCode) {
+    if (leagueCode === 'botola') return [];
     if (!leagueCode || leagueCode === 'all') {
       return [
-        ...(FALLBACK_MATCHES.botola || []),
         ...(FALLBACK_MATCHES.PL || []),
         ...(FALLBACK_MATCHES.PD || [])
       ];
