@@ -399,7 +399,7 @@
         summary: item.summary || item.content || '',
         image: resolveImage(item),
         originalIndex: index,
-        publishedTimestamp: Date.parse(item.publishedAt || item.createdAt || '') || null
+        publishedTimestamp: Date.parse(item.publishedAt || item.createdAt || item.date || '') || null
       }))
       .sort((a, b) => {
         if (a.publishedTimestamp && b.publishedTimestamp) return b.publishedTimestamp - a.publishedTimestamp;
@@ -1176,7 +1176,10 @@
         SOURCE_NEWS = data.news;
         renderUI();
       })
-      .catch(error => console.error('Failed to load canonical sports news:', error));
+      .catch(error => {
+        SOURCE_NEWS = [];
+        console.error('Failed to load canonical sports news:', error);
+      });
   }
 
   if (document.readyState === 'loading') {

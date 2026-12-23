@@ -3,6 +3,7 @@
   'use strict';
 
   const CACHE_TTL_MS = 10 * 60 * 1000;
+  const pendingRequests = new Map();
   const API_LEAGUES = ['PL', 'PD', 'SA', 'BL1', 'CL', 'FL1'];
   const API_LEAGUE_FOR_FILTER = { ligue1: 'FL1', seriea: 'SA', bundesliga: 'BL1' };
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
@@ -55,17 +56,30 @@
   }
 
   function cachedFetch(key, url) {
+    let cached = null;
     try {
       const saved = safeReadJSON(localStorage.getItem(key), null);
-      if (saved && Date.now() - saved.timestamp < CACHE_TTL_MS) return Promise.resolve(saved.data);
+      if (saved && saved.data !== undefined && Number.isFinite(saved.timestamp)) {
+        cached = saved;
+        if (Date.now() - saved.timestamp < CACHE_TTL_MS) return Promise.resolve(saved.data);
+      }
     } catch (_) {}
-    return fetch(url).then(response => {
+
+    if (pendingRequests.has(key)) return pendingRequests.get(key);
+    const request = fetch(url).then(response => {
       if (!response.ok) throw new Error(`Sports API returned ${response.status}`);
       return response.json();
     }).then(data => {
       try { localStorage.setItem(key, JSON.stringify({ timestamp: Date.now(), data })); } catch (_) {}
       return data;
+    }).catch(error => {
+      if (cached) return cached.data;
+      throw error;
+    }).finally(() => {
+      pendingRequests.delete(key);
     });
+    pendingRequests.set(key, request);
+    return request;
   }
 
   function utcDate(offsetDays) {
@@ -135,7 +149,7 @@
         summary: post.summary || post.content || '',
         image: post.image || post.imageUrl || FALLBACK_IMAGE,
         originalIndex: index,
-        publishedTimestamp: Date.parse(post.publishedAt || post.createdAt || '') || null
+        publishedTimestamp: Date.parse(post.publishedAt || post.createdAt || post.date || '') || null
       }))
       .sort((a, b) => {
         if (a.publishedTimestamp && b.publishedTimestamp) return b.publishedTimestamp - a.publishedTimestamp;
@@ -175,7 +189,7 @@
     const title = document.getElementById('currentLeagueStandingsTitle');
     if (title) title.textContent = LEAGUE_NAMES[state.activeLeague] || LEAGUE_NAMES.all;
     if (!container) return;
-    const rows = (standings[apiLeagueForFilter(state.activeLeague)] || standings.all || []).slice().sort((a, b) =>
+    const rows = (state.activeLeague === 'botola' ? [] : (standings[apiLeagueForFilter(state.activeLeague)] || standings.all || [])).slice().sort((a, b) =>
       (Number(b.points) - Number(a.points)) ||
       ((Number(b.gf) - Number(b.ga)) - (Number(a.gf) - Number(a.ga))) ||
       (Number(b.gf) - Number(a.gf))
@@ -336,8 +350,11 @@
         sourceNews = data.news;
         renderNews();
       })
-      .catch(error => console.error('Failed to load canonical sports news:', error));
-    API_LEAGUES.forEach(loadMatches);
+      .catch(error => {
+        sourceNews = [];
+        console.error('Failed to load canonical sports news:', error);
+      });
+    loadMatches('PL');
     window.addEventListener('click', event => { if (event.target?.id === 'match-details-modal') window.closeMatchModal(); });
   }
 
