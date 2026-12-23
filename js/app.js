@@ -189,6 +189,10 @@
     const title = document.getElementById('currentLeagueStandingsTitle');
     if (title) title.textContent = LEAGUE_NAMES[state.activeLeague] || LEAGUE_NAMES.all;
     if (!container) return;
+    if (state.activeLeague === 'all') {
+      container.replaceChildren();
+      return;
+    }
     const rows = (state.activeLeague === 'botola' ? [] : (standings[apiLeagueForFilter(state.activeLeague)] || standings.all || [])).slice().sort((a, b) =>
       (Number(b.points) - Number(a.points)) ||
       ((Number(b.gf) - Number(b.ga)) - (Number(a.gf) - Number(a.ga))) ||
@@ -238,10 +242,12 @@
     renderArticle();
     if (state.activeSingleArticleId) return;
     const newsOnly = NEWS_ONLY_LEAGUES.includes(state.activeLeague);
-    ['tickerMatchesSection', 'matchScheduleWidget', 'standingsWidget'].forEach(id => {
+    ['tickerMatchesSection', 'matchScheduleWidget'].forEach(id => {
       const element = document.getElementById(id);
       if (element) element.classList.toggle('hidden', newsOnly);
     });
+    const standingsWidget = document.getElementById('standingsWidget');
+    if (standingsWidget) standingsWidget.classList.toggle('hidden', newsOnly || state.activeLeague === 'all');
     renderMatches();
     renderStandings();
     renderNews();

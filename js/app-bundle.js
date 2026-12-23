@@ -641,6 +641,10 @@
 
     const leagueObj = LEAGUES_DATA[apiLeagueForFilter(state.activeLeague)] || LEAGUES_DATA['all'];
     if (titleContainer) titleContainer.textContent = leagueObj.name;
+    if (state.activeLeague === 'all') {
+      container.replaceChildren();
+      return;
+    }
 
     const standings = state.activeLeague === 'botola' ? [] : (leagueObj.standings || []);
 
@@ -978,10 +982,12 @@
     if (singleArticleView) singleArticleView.style.display = 'none';
     if (mainHomeView) mainHomeView.style.display = 'block';
     const newsOnly = ['botola', 'international', 'arab'].includes(state.activeLeague);
-    ['tickerMatchesSection', 'matchScheduleWidget', 'standingsWidget'].forEach(id => {
+    ['tickerMatchesSection', 'matchScheduleWidget'].forEach(id => {
       const element = document.getElementById(id);
       if (element) element.classList.toggle('hidden', newsOnly);
     });
+    const standingsWidget = document.getElementById('standingsWidget');
+    if (standingsWidget) standingsWidget.classList.toggle('hidden', newsOnly || state.activeLeague === 'all');
 
     const filteredNews = getFilteredNews();
     const filteredMatches = getFilteredMatches();
