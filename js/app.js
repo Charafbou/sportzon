@@ -23,6 +23,7 @@
     PD: [{ position: 1, team: { name: 'برشلونة', crest: FALLBACK_CREST }, playedGames: 17, points: 38 }, { position: 2, team: { name: 'ريال مدريد', crest: FALLBACK_CREST }, playedGames: 17, points: 37 }]
   };
   const FALLBACK_MATCHES = [
+    { id: 'm6', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'أرسنال', away: 'تشيلسي', scoreDisplay: '2 - 1', statusText: 'انتهت 🏁', date: utcDate(-1), kickoff: `${utcDate(-1)}T17:30:00.000Z`, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST },
     { id: 'm7', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'مانشستر سيتي', away: 'ليفربول', scoreDisplay: '17:30 GMT', statusText: 'اليوم GMT', date: utcDate(0), dateCategory: 'today', kickoff: `${utcDate(0)}T17:30:00.000Z`, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST },
     { id: 'm10', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'أرسنال', away: 'تشيلسي', scoreDisplay: '18:00 GMT', statusText: 'الغد GMT', date: utcDate(1), dateCategory: 'tomorrow', kickoff: `${utcDate(1)}T18:00:00.000Z`, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST }
   ];
@@ -177,11 +178,35 @@
 
   function renderMatches() {
     const list = filteredMatches();
-    const empty = '<div class="text-center py-6 text-gray-400 text-xs font-bold">لا توجد مباريات مبرمجة اليوم</div>';
+    const dateLabels = { yesterday: 'أمس', today: 'اليوم', tomorrow: 'الغد' };
+    const emptyMessage = state.activeLeague === 'botola'
+      ? 'تابع أخبار البطولة برو في قسم الأخبار.'
+      : `لا توجد مباريات مبرمجة ${dateLabels[state.selectedDateFilter] || 'اليوم'}.`;
+    const empty = `<div class="sz-empty-state">${emptyMessage}</div>`;
+    const rows = list.map(match => `
+      <button type="button" class="sz-match-row" data-match-id="${escapeHTML(match.id)}" onclick="window.openMatchModal('${escapeHTML(match.id)}')" aria-label="${escapeHTML(match.home)} ضد ${escapeHTML(match.away)}">
+        <span class="sz-match-header">
+          <span class="sz-match-league">${escapeHTML(match.leagueName || LEAGUE_NAMES[match.league] || match.league)}</span>
+          <span class="sz-match-status">${escapeHTML(match.statusText || 'موعد المباراة')}</span>
+        </span>
+        <span class="sz-match-teams">
+          <span class="sz-match-team">
+            <img src="${escapeHTML(match.homeCrest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            <span>${escapeHTML(match.home)}</span>
+          </span>
+          <strong class="sz-match-score">${escapeHTML(match.scoreDisplay || 'VS')}</strong>
+          <span class="sz-match-team">
+            <img src="${escapeHTML(match.awayCrest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            <span>${escapeHTML(match.away)}</span>
+          </span>
+        </span>
+        <span class="sz-match-footer"><span>${escapeHTML(match.date || '')}</span><span>عرض تفاصيل المباراة</span></span>
+      </button>
+    `).join('');
     const ticker = document.getElementById('tickerMatchesContainer');
     const widget = document.getElementById('todayMatchesWidget');
     if (ticker) ticker.innerHTML = list.length ? list.map(match => `<button type="button" onclick="window.openMatchModal('${escapeHTML(match.id)}')" class="shrink-0 flex items-center gap-2 px-3 py-2 text-xs"><span>${escapeHTML(match.home)}</span><b class="text-sky-400">${escapeHTML(match.scoreDisplay)}</b><span>${escapeHTML(match.away)}</span></button>`).join('') : empty;
-    if (widget) widget.innerHTML = list.length ? list.map(match => `<button type="button" onclick="window.openMatchModal('${escapeHTML(match.id)}')" class="w-full flex items-center justify-between gap-2 rounded-xl bg-[#131e2b] p-3 text-xs font-bold"><span class="truncate">${escapeHTML(match.home)}</span><span class="text-sky-400">${escapeHTML(match.scoreDisplay)}</span><span class="truncate">${escapeHTML(match.away)}</span></button>`).join('') : empty;
+    if (widget) widget.innerHTML = list.length ? rows : empty;
   }
 
   function renderStandings() {
@@ -190,15 +215,25 @@
     if (title) title.textContent = LEAGUE_NAMES[state.activeLeague] || LEAGUE_NAMES.all;
     if (!container) return;
     if (state.activeLeague === 'all') {
-      container.replaceChildren();
+      container.innerHTML = '<div class="standings-empty">اختر أحد الدوريات لعرض جدول الترتيب.</div>';
       return;
     }
-    const rows = (state.activeLeague === 'botola' ? [] : (standings[apiLeagueForFilter(state.activeLeague)] || standings.all || [])).slice().sort((a, b) =>
-      (Number(b.points) - Number(a.points)) ||
-      ((Number(b.gf) - Number(b.ga)) - (Number(a.gf) - Number(a.ga))) ||
-      (Number(b.gf) - Number(a.gf))
-    ).map((row, index) => ({ ...row, position: index + 1 }));
-    container.innerHTML = rows.length ? rows.map((row, index) => `<div class="p-2.5 rounded-xl bg-[#131e2b] flex items-center justify-between text-xs"><div class="flex items-center gap-2.5"><span class="w-5 text-center font-black text-gray-400">${row.position || index + 1}</span><img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" class="team-logo" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'"><span class="font-extrabold text-white truncate max-w-[110px]">${escapeHTML(row.team?.name || 'فريق غير محدد')}</span></div><div class="flex items-center gap-4 font-bold"><span class="w-8 text-center text-gray-400">${Number(row.playedGames) || 0}</span><span class="w-8 text-center text-sky-400">${Number(row.points) || 0}</span></div></div>`).join('') : '<p class="py-4 text-center text-xs text-gray-400">لا تتوفر بيانات الترتيب حالياً.</p>';
+    if (state.activeLeague === 'botola') {
+      container.innerHTML = '<div class="standings-empty">تابع أخبار البطولة برو في قسم الأخبار.</div>';
+      return;
+    }
+    const rows = standings[apiLeagueForFilter(state.activeLeague)] || standings.all || [];
+    container.innerHTML = rows.length ? rows.map((row, index) => `
+      <div class="standings-row">
+        <span class="standings-rank">${Number(row.position) || index + 1}</span>
+        <span class="standings-team">
+          <img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+          <span>${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>
+        </span>
+        <span class="standings-played">${Number(row.playedGames) || 0}</span>
+        <span class="standings-points">${Number(row.points) || 0}</span>
+      </div>
+    `).join('') : '<div class="standings-empty">لا تتوفر بيانات الترتيب حالياً.</div>';
   }
 
   function articleClick(item) { return `window.handleReadArticle('${escapeHTML(item.id)}', ${item.sourceUrl ? `'${escapeHTML(item.sourceUrl)}'` : 'null'})`; }
@@ -263,7 +298,8 @@
   function loadMatches(league) {
     if (!ENABLE_LIVE_API) return;
     fetchLeagueMatches(league).then(data => {
-      matches = matches.filter(match => match.league !== league).concat(data);
+      const currentLeagueMatches = matches.filter(match => match.league === league);
+      matches = matches.filter(match => match.league !== league).concat(data.length ? data : currentLeagueMatches);
       renderMatches();
     }).catch(error => console.warn(`Unable to load ${league} matches from /api/sports`, error));
   }
@@ -275,6 +311,7 @@
     state.activeSingleArticleId = null;
     document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => {
       const active = button.dataset.league === code;
+      button.classList.toggle('active', active);
       button.classList.toggle('bg-sky-500', active);
       button.classList.toggle('text-gray-950', active);
       button.classList.toggle('shadow-md', active);
@@ -299,6 +336,7 @@
     state.selectedDateFilter = code;
     document.querySelectorAll('#dateTabsContainer .date-tab-btn').forEach(button => {
       const active = button.dataset.date === code;
+      button.classList.toggle('active', active);
       button.classList.toggle('bg-sky-500', active);
       button.classList.toggle('text-gray-950', active);
       button.classList.toggle('font-black', active);
@@ -337,7 +375,12 @@
   window.szAppController = { state, render, switchLeague, switchDateTab: switchDate, openSingleArticleView: openArticle };
 
   function init() {
+    if (document.body.dataset.page === 'standings') {
+      state.activeLeague = 'PL';
+      document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => button.classList.toggle('active', button.dataset.league === 'PL'));
+    }
     document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
+    document.querySelectorAll('.mini-leagues [data-league]').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
     const categorySelect = document.getElementById('categoryFilterSelect');
     if (categorySelect) categorySelect.addEventListener('change', () => switchLeague(categorySelect.value));
     document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
