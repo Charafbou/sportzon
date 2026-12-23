@@ -351,21 +351,27 @@
     window.addEventListener('hashchange', checkRoute);
     window.addEventListener('popstate', checkRoute);
     window.addEventListener('storage', event => { if (['sz_sports_data_v5', 'sz_manual_posts'].includes(event.key)) render(); });
-    render();
-    fetch('./data/sports-data.json')
-      .then(response => {
-        if (!response.ok) throw new Error(`Unable to load sports-data.json (${response.status})`);
-        return response.json();
-      })
-      .then(data => {
-        if (!data || !Array.isArray(data.news)) throw new Error('sports-data.json must contain a news array');
-        sourceNews = data.news;
-        renderNews();
-      })
-      .catch(error => {
-        sourceNews = [];
-        console.error('Failed to load canonical sports news:', error);
-      });
+    checkRoute();
+    const storedArticleIsOpen = state.activeSingleArticleId &&
+      getNews().some(item => String(item.id) === String(state.activeSingleArticleId));
+    if (!storedArticleIsOpen) {
+      fetch('./data/sports-data.json')
+        .then(response => {
+          if (response.status === 404) return null;
+          if (!response.ok) throw new Error(`Unable to load sports-data.json (${response.status})`);
+          return response.json();
+        })
+        .then(data => {
+          if (!data) return;
+          if (!Array.isArray(data.news)) throw new Error('sports-data.json must contain a news array');
+          sourceNews = data.news;
+          render();
+        })
+        .catch(error => {
+          sourceNews = [];
+          console.error('Failed to load canonical sports news:', error);
+        });
+    }
     loadMatches('PL');
     window.addEventListener('click', event => { if (event.target?.id === 'match-details-modal') window.closeMatchModal(); });
   }
