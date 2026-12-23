@@ -178,10 +178,6 @@ img[alt*="crest"] {
   box-shadow: 0 4px 12px rgba(0, 180, 216, 0.3);
 }
 
-img {
-  referrerpolicy: no-referrer;
-}
-
 #leagueNavContainer {
   justify-content: flex-start;
 }
@@ -286,11 +282,11 @@ img {
   padding: 0.45rem 0.6rem;
 }
 
-#heroArticleContainer > article > .relative {
+#mainHomeView #heroArticleContainer > article > .relative {
   height: clamp(15rem, 29vw, 21rem);
 }
 
-#newsGridContainer article > div:first-child {
+#mainHomeView #newsGridContainer article > div:first-child {
   height: 10rem;
 }
 

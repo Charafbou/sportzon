@@ -292,7 +292,7 @@ body.sz-home #tickerMatchesContainer > button b {
   color: var(--sz-red) !important;
 }
 
-body.sz-home main.max-w-7xl {
+body.sz-home > .max-w-7xl {
   padding-top: 1.25rem;
 }
 
@@ -521,6 +521,63 @@ body.sz-home #trendingNewsWidget button > span:last-child {
   color: var(--sz-muted) !important;
 }
 
+#singleArticleView {
+  padding-block: 1.5rem;
+  color: var(--sz-ink);
+}
+
+#singleArticleView > article {
+  width: 100%;
+  max-width: 56rem;
+  margin-inline: auto;
+  padding: clamp(1.1rem, 3vw, 2rem);
+  color: var(--sz-ink);
+  background: #fff;
+  border: 1px solid var(--sz-line);
+  border-radius: 5px;
+  box-shadow: 0 3px 16px rgba(28, 43, 61, 0.07);
+}
+
+#singleArticleView > article > button {
+  color: #fff !important;
+  background: var(--sz-navy) !important;
+  border-radius: 4px !important;
+}
+
+#singleArticleView > article > img {
+  display: block;
+  width: 100%;
+  max-height: 28rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #e9edf2;
+  border-radius: 4px !important;
+}
+
+#singleArticleView > article > span {
+  color: var(--sz-red) !important;
+}
+
+#singleArticleView > article > h1 {
+  color: var(--sz-navy) !important;
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+  line-height: 1.45;
+}
+
+#singleArticleView > article > p {
+  color: var(--sz-muted) !important;
+}
+
+#singleArticleView > article > div.whitespace-pre-line {
+  color: #34445a !important;
+  font-size: 1rem;
+  line-height: 2;
+}
+
+#singleArticleView > p {
+  color: var(--sz-muted);
+}
+
 body.sz-home #videos {
   background: #fff !important;
   border: 1px solid var(--sz-line) !important;
@@ -658,7 +715,7 @@ body.sz-home > footer a:hover {
     font-size: 0.72rem;
   }
 
-  body.sz-home main.max-w-7xl {
+  body.sz-home > .max-w-7xl {
     padding-inline: 0.75rem;
   }
 
