@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>جدول الترتيب | SPORT ZONE</title>
-  <meta name="description" content="ترتيب البطولة الاحترافية والدوري الإسباني والإنجليزي والفرنسي والإيطالي والألماني ودوري أبطال أوروبا على SPORT ZONE.">
+  <meta name="description" content="ترتيب دوري أبطال أوروبا والدوري الأوروبي ودوري المؤتمر الأوروبي والدوريات الإنجليزية والإسبانية والفرنسية والإيطالية والألمانية على SPORT ZONE.">
   <link rel="canonical" href="https://sportzon.biz/standings.html">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@
     <div class="container top-bar-inner">
       <div class="top-left">
         <span class="live-indicator"><span class="live-dot"></span>LIVE</span>
-        <span class="morocco-time">🇲🇦 توقيت المغرب GMT+1</span>
+        <span class="morocco-time">🇲🇦 توقيت المغرب GMT</span>
       </div>
       <div class="top-right">
         <div class="mini-leagues">
@@ -55,12 +55,14 @@
       <div id="leagueNavContainer" class="league-nav">
         <button type="button" class="league-tab-btn" data-league="all">الكل</button>
         <button type="button" class="league-tab-btn" data-league="botola">🇲🇦 البطولة برو</button>
-        <button type="button" class="league-tab-btn" data-league="PD">🇪🇸 الدوري الإسباني</button>
+        <button type="button" class="league-tab-btn" data-league="CL">🏆 دوري أبطال أوروبا</button>
+        <button type="button" class="league-tab-btn" data-league="EL">🏆 الدوري الأوروبي</button>
+        <button type="button" class="league-tab-btn" data-league="ECL">🏆 دوري المؤتمر الأوروبي</button>
         <button type="button" class="league-tab-btn active" data-league="PL">🏴 الدوري الإنجليزي</button>
+        <button type="button" class="league-tab-btn" data-league="PD">🇪🇸 الدوري الإسباني</button>
         <button type="button" class="league-tab-btn" data-league="FL1">🇫🇷 الدوري الفرنسي</button>
         <button type="button" class="league-tab-btn" data-league="SA">🇮🇹 الدوري الإيطالي</button>
         <button type="button" class="league-tab-btn" data-league="BL1">🇩🇪 الدوري الألماني</button>
-        <button type="button" class="league-tab-btn" data-league="CL">🏆 دوري أبطال أوروبا</button>
       </div>
     </div>
   </nav>
@@ -72,11 +74,16 @@
         <span id="currentLeagueStandingsTitle" class="league-title">الدوري الإنجليزي 🏴</span>
       </div>
       <div id="standingsTableContainer">
-        <div class="standings-head">
-          <span>#</span>
-          <span>الفريق</span>
-          <span>لعب</span>
-          <span>نقاط</span>
+        <div class="standings-head" role="row">
+          <span role="columnheader">#</span>
+          <span class="standings-crest-heading" role="columnheader">الشعار</span>
+          <span role="columnheader">الفريق</span>
+          <span role="columnheader">لعب (P)</span>
+          <span class="standings-extra" role="columnheader">فاز</span>
+          <span class="standings-extra" role="columnheader">تعادل</span>
+          <span class="standings-extra" role="columnheader">خسر</span>
+          <span class="standings-extra" role="columnheader">فارق</span>
+          <span role="columnheader">النقاط (PTS)</span>
         </div>
         <div id="standingsTableBody"></div>
       </div>
