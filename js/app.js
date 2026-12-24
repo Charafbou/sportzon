@@ -4,7 +4,7 @@
 
   const CACHE_TTL_MS = 10 * 60 * 1000;
   const pendingRequests = new Map();
-  const API_LEAGUES = ['PL', 'PD', 'SA', 'BL1', 'CL', 'FL1'];
+  const API_LEAGUES = ['PL', 'PD', 'SA', 'BL1', 'CL', 'EL', 'ECL', 'FL1'];
   const API_LEAGUE_FOR_FILTER = { ligue1: 'FL1', seriea: 'SA', bundesliga: 'BL1' };
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
   const FALLBACK_IMAGE = './assets/sport-zone-default.svg';
@@ -13,24 +13,15 @@
     all: 'الرئيسية', botola: 'البطولة برو 🇲🇦', PL: 'الدوري الإنجليزي 🏴',
     PD: 'الدوري الإسباني 🇪🇸', SA: 'الدوري الإيطالي 🇮🇹',
     BL1: 'الدوري الألماني 🇩🇪', FL1: 'الدوري الفرنسي 🇫🇷', CL: 'دوري أبطال أوروبا 🏆',
+    EL: 'الدوري الأوروبي 🏆', ECL: 'دوري المؤتمر الأوروبي 🏆',
     international: 'دولي', ligue1: 'الدوري الفرنسي', seriea: 'الدوري الإيطالي',
     bundesliga: 'الدوري الألماني', arab: 'الكرة العربية'
   };
   const NEWS_ONLY_LEAGUES = ['botola', 'international', 'arab'];
-  const FALLBACK_STANDINGS = {
-    all: [{ position: 1, team: { name: 'برشلونة', crest: FALLBACK_CREST }, playedGames: 9, points: 24 }, { position: 2, team: { name: 'ليفربول', crest: FALLBACK_CREST }, playedGames: 7, points: 18 }],
-    PL: [{ position: 1, team: { name: 'ليفربول', crest: FALLBACK_CREST }, playedGames: 16, points: 39 }, { position: 2, team: { name: 'أرسنال', crest: FALLBACK_CREST }, playedGames: 16, points: 33 }, { position: 3, team: { name: 'مانشستر سيتي', crest: FALLBACK_CREST }, playedGames: 16, points: 30 }],
-    PD: [{ position: 1, team: { name: 'برشلونة', crest: FALLBACK_CREST }, playedGames: 17, points: 38 }, { position: 2, team: { name: 'ريال مدريد', crest: FALLBACK_CREST }, playedGames: 17, points: 37 }]
-  };
-  const FALLBACK_MATCHES = [
-    { id: 'm6', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'أرسنال', away: 'تشيلسي', scoreDisplay: '2 - 1', statusText: 'انتهت 🏁', date: utcDate(-1), kickoff: `${utcDate(-1)}T17:30:00.000Z`, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST },
-    { id: 'm7', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'مانشستر سيتي', away: 'ليفربول', scoreDisplay: '17:30 GMT', statusText: 'اليوم GMT', date: utcDate(0), dateCategory: 'today', kickoff: `${utcDate(0)}T17:30:00.000Z`, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST },
-    { id: 'm10', league: 'PL', leagueName: 'الدوري الإنجليزي الممتاز', home: 'أرسنال', away: 'تشيلسي', scoreDisplay: '18:00 GMT', statusText: 'الغد GMT', date: utcDate(1), dateCategory: 'tomorrow', kickoff: `${utcDate(1)}T18:00:00.000Z`, homeCrest: FALLBACK_CREST, awayCrest: FALLBACK_CREST }
-  ];
-
   const state = { activeLeague: 'all', selectedDateFilter: 'today', searchQuery: '', activeSingleArticleId: null };
-  let matches = FALLBACK_MATCHES.slice();
-  let standings = Object.assign({}, FALLBACK_STANDINGS);
+  let matches = [];
+  const standings = {};
+  const standingsLoading = new Set();
   let sourceNews = [];
 
   function escapeHTML(value) {
@@ -97,8 +88,14 @@
       team: { name: row.team?.name || 'فريق', crest: row.team?.crest || FALLBACK_CREST },
       playedGames: Number(row.playedGames) || 0,
       points: Number(row.points) || 0,
+      won: Number(row.won) || 0,
+      draw: Number(row.draw) || 0,
+      lost: Number(row.lost) || 0,
       gf: Number(row.goalsFor) || 0,
-      ga: Number(row.goalsAgainst) || 0
+      ga: Number(row.goalsAgainst) || 0,
+      goalDifference: Number.isFinite(Number(row.goalDifference))
+        ? Number(row.goalDifference)
+        : (Number(row.goalsFor) || 0) - (Number(row.goalsAgainst) || 0)
     })).sort((a, b) => (b.points - a.points) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
   }
 
@@ -178,10 +175,9 @@
 
   function renderMatches() {
     const list = filteredMatches();
-    const dateLabels = { yesterday: 'أمس', today: 'اليوم', tomorrow: 'الغد' };
     const emptyMessage = state.activeLeague === 'botola'
       ? 'تابع أخبار البطولة برو في قسم الأخبار.'
-      : `لا توجد مباريات مبرمجة ${dateLabels[state.selectedDateFilter] || 'اليوم'}.`;
+      : 'لا توجد مباريات متاحة حالياً';
     const empty = `<div class="sz-empty-state">${emptyMessage}</div>`;
     const rows = list.map(match => `
       <button type="button" class="sz-match-row" data-match-id="${escapeHTML(match.id)}" onclick="window.openMatchModal('${escapeHTML(match.id)}')" aria-label="${escapeHTML(match.home)} ضد ${escapeHTML(match.away)}">
@@ -222,16 +218,27 @@
       container.innerHTML = '<div class="standings-empty">تابع أخبار البطولة برو في قسم الأخبار.</div>';
       return;
     }
-    const rows = standings[apiLeagueForFilter(state.activeLeague)] || standings.all || [];
+    const league = apiLeagueForFilter(state.activeLeague);
+    if (standingsLoading.has(league)) {
+      container.innerHTML = '<div class="standings-empty" role="status">جارٍ تحميل جدول الترتيب...</div>';
+      return;
+    }
+    const rows = standings[league] || [];
+    const detailed = document.body.dataset.page === 'standings';
     container.innerHTML = rows.length ? rows.map((row, index) => `
-      <div class="standings-row">
-        <span class="standings-rank">${Number(row.position) || index + 1}</span>
-        <span class="standings-team">
+      <div class="standings-row" role="row">
+        <span class="standings-rank" role="cell">${Number(row.position) || index + 1}</span>
+        ${detailed ? `<span class="standings-crest" role="cell"><img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'"></span>
+        <span class="standings-team-name" role="cell">${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>` : `<span class="standings-team" role="cell">
           <img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
           <span>${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>
-        </span>
-        <span class="standings-played">${Number(row.playedGames) || 0}</span>
-        <span class="standings-points">${Number(row.points) || 0}</span>
+        </span>`}
+        <span class="standings-played" role="cell">${Number(row.playedGames) || 0}</span>
+        ${detailed ? `<span class="standings-extra" role="cell">${Number(row.won) || 0}</span>
+        <span class="standings-extra" role="cell">${Number(row.draw) || 0}</span>
+        <span class="standings-extra" role="cell">${Number(row.lost) || 0}</span>
+        <span class="standings-extra" role="cell">${Number(row.goalDifference) || 0}</span>` : ''}
+        <span class="standings-points" role="cell">${Number(row.points) || 0}</span>
       </div>
     `).join('') : '<div class="standings-empty">لا تتوفر بيانات الترتيب حالياً.</div>';
   }
@@ -295,11 +302,23 @@
     renderVideos();
   }
 
+  function loadStandings(league) {
+    standingsLoading.add(league);
+    renderStandings();
+    fetchLeagueStandings(league).then(rows => {
+      standings[league] = rows;
+    }).catch(error => {
+      console.warn(`Unable to load ${league} standings from /api/sports`, error);
+    }).finally(() => {
+      standingsLoading.delete(league);
+      renderStandings();
+    });
+  }
+
   function loadMatches(league) {
     if (!ENABLE_LIVE_API) return;
     fetchLeagueMatches(league).then(data => {
-      const currentLeagueMatches = matches.filter(match => match.league === league);
-      matches = matches.filter(match => match.league !== league).concat(data.length ? data : currentLeagueMatches);
+      matches = matches.filter(match => match.league !== league).concat(data);
       renderMatches();
     }).catch(error => console.warn(`Unable to load ${league} matches from /api/sports`, error));
   }
@@ -310,7 +329,7 @@
     state.activeLeague = code;
     state.activeSingleArticleId = null;
     document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => {
-      const active = button.dataset.league === code;
+      const active = normalizeLeagueFilter(button.dataset.league) === code;
       button.classList.toggle('active', active);
       button.classList.toggle('bg-sky-500', active);
       button.classList.toggle('text-gray-950', active);
@@ -326,7 +345,7 @@
     render();
     const apiLeague = apiLeagueForFilter(code);
     if (ENABLE_LIVE_API && API_LEAGUES.includes(apiLeague)) {
-      fetchLeagueStandings(apiLeague).then(rows => { if (rows.length) standings[apiLeague] = rows; renderStandings(); }).catch(error => console.warn(`Unable to load ${apiLeague} standings from /api/sports`, error));
+      loadStandings(apiLeague);
       loadMatches(apiLeague);
     }
   }
@@ -378,6 +397,7 @@
     if (document.body.dataset.page === 'standings') {
       state.activeLeague = 'PL';
       document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => button.classList.toggle('active', button.dataset.league === 'PL'));
+      if (ENABLE_LIVE_API) standingsLoading.add('PL');
     }
     document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
     document.querySelectorAll('.mini-leagues [data-league]').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
@@ -395,6 +415,7 @@
     window.addEventListener('popstate', checkRoute);
     window.addEventListener('storage', event => { if (['sz_sports_data_v5', 'sz_manual_posts'].includes(event.key)) render(); });
     checkRoute();
+    if (document.body.dataset.page === 'standings' && ENABLE_LIVE_API) loadStandings('PL');
     const storedArticleIsOpen = state.activeSingleArticleId &&
       getNews().some(item => String(item.id) === String(state.activeSingleArticleId));
     if (!storedArticleIsOpen) {
