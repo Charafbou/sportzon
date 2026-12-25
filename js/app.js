@@ -174,8 +174,7 @@
 
   function getNews() {
     const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
-    const cachedPosts = storedArticles(SPORTS_DATA_STORAGE_KEY);
-    const posts = [...manualPosts, ...sourceNews, ...cachedPosts];
+    const posts = [...manualPosts, ...sourceNews];
     const seen = new Set();
     const combined = posts.filter(post => {
       if (!post || !post.id || seen.has(String(post.id))) return false;
