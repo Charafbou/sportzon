@@ -5,7 +5,7 @@
    1. Accurate UTC to Morocco YYYY-MM-DD Date Conversion & Categorization (today / yesterday / tomorrow)
    2. Clean Empty Message ("لا توجد مباريات مجدولة اليوم لهذا الدوري") when zero matches exist for date/league
    3. Real League Mapping (PL, PD, SA, BL1, FL1, CL, botola) with X-Auth-Token API Key
-   4. Canonical homepage news from data/sports-data.json with admin posts as overlays
+   4. Canonical homepage news from /data/sportsData.json with admin posts as overlays
    5. Strict 32px Max-Sizing on Team Logos & Crests
    6. Full Null-Safety Checks & Zero Console Errors
    UTF-8 Encoding Verified
@@ -1172,13 +1172,13 @@
     if (!hasDeepLink) {
       renderUI();
     }
-    fetch('./data/sports-data.json')
+    fetch('/data/sportsData.json', { cache: 'no-cache' })
       .then(response => {
-        if (!response.ok) throw new Error(`Unable to load sports-data.json (${response.status})`);
+        if (!response.ok) throw new Error(`Unable to load sportsData.json (${response.status})`);
         return response.json();
       })
       .then(data => {
-        if (!data || !Array.isArray(data.news)) throw new Error('sports-data.json must contain a news array');
+        if (!data || !Array.isArray(data.news)) throw new Error('sportsData.json must contain a news array');
         SOURCE_NEWS = data.news;
         renderUI();
       })

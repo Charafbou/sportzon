@@ -9,6 +9,8 @@
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
   const FALLBACK_IMAGE = './assets/sport-zone-default.svg';
   const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
+  const SPORTS_DATA_STORAGE_KEY = 'sz_sports_data_v5';
+  const MANUAL_POSTS_STORAGE_KEY = 'sz_manual_posts';
   const LEAGUE_NAMES = {
     all: 'الرئيسية', botola: 'البطولة برو 🇲🇦', PL: 'الدوري الإنجليزي 🏴',
     PD: 'الدوري الإسباني 🇪🇸', SA: 'الدوري الإيطالي 🇮🇹',
@@ -23,6 +25,7 @@
   const standings = {};
   const standingsLoading = new Set();
   let sourceNews = [];
+  let newsLoading = true;
 
   function escapeHTML(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[char]);
@@ -34,6 +37,53 @@
 
   function readStorage(key, fallback) {
     try { return safeReadJSON(localStorage.getItem(key), fallback); } catch (_) { return fallback; }
+  }
+
+  function normalizeArticles(payload) {
+    const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+    let collection = payload;
+
+    if (isRecord(payload)) {
+      const wrapped = ['articles', 'posts', 'news']
+        .map(key => payload[key])
+        .find(value => Array.isArray(value) || isRecord(value));
+      if (wrapped !== undefined) collection = wrapped;
+      else if (typeof payload.title === 'string') collection = [payload];
+    }
+
+    if (Array.isArray(collection)) return collection;
+    if (!isRecord(collection)) return null;
+    return Object.entries(collection).map(([id, article]) => {
+      if (!isRecord(article)) return article;
+      const articleId = article.id == null || String(article.id).trim() === '' ? id : article.id;
+      return { ...article, id: String(articleId).trim() };
+    });
+  }
+
+  function validArticles(payload) {
+    const articles = normalizeArticles(payload);
+    if (!articles) return null;
+    return articles
+      .filter(article =>
+        article && typeof article === 'object' && !Array.isArray(article) &&
+        article.id != null && String(article.id).trim() &&
+        typeof article.title === 'string' && article.title.trim()
+      )
+      .map(article => ({
+        ...article,
+        id: String(article.id).trim(),
+        title: article.title.trim(),
+        summary: normalizeArticleText(article.summary),
+        content: normalizeArticleText(article.content)
+      }));
+  }
+
+  function normalizeArticleText(value) {
+    return typeof value === 'string' ? value.replace(/\\r\\n|\\n|\\r/g, '\n') : value;
+  }
+
+  function storedArticles(key) {
+    return validArticles(readStorage(key, null)) || [];
   }
 
   function apiLeagueForFilter(code) {
@@ -133,8 +183,8 @@
   }
 
   function getNews() {
-    const manualPosts = readStorage('sz_manual_posts', []);
-    const posts = [...(Array.isArray(manualPosts) ? manualPosts : []), ...sourceNews];
+    const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
+    const posts = [...manualPosts, ...sourceNews];
     const seen = new Set();
     const combined = posts.filter(post => {
       if (!post || !post.id || seen.has(String(post.id))) return false;
@@ -283,7 +333,9 @@
     if (!state.activeSingleArticleId) { home.style.display = ''; articleView.style.display = 'none'; return; }
     const article = getNews().find(item => String(item.id) === String(state.activeSingleArticleId));
     home.style.display = 'none'; articleView.style.display = 'block';
-    articleView.innerHTML = article ? `<article class="max-w-4xl mx-auto space-y-6"><button onclick="window.closeSingleArticleView()" class="rounded-xl bg-sky-500 px-4 py-2 text-xs font-black text-gray-950">← العودة</button><img src="${escapeHTML(article.image)}" alt="" class="w-full max-h-[28rem] rounded-3xl object-cover"><span class="text-sky-400 text-xs font-bold">${escapeHTML(article.category || '')}</span><h1 class="text-3xl font-black">${escapeHTML(article.title)}</h1><p class="text-gray-400 text-xs">${escapeHTML(article.author || '')} • ${escapeHTML(article.date || '')}</p><div class="whitespace-pre-line leading-8 text-gray-200">${escapeHTML(article.content || article.summary)}</div></article>` : '<p class="py-20 text-center">المقال غير موجود.</p>';
+    articleView.innerHTML = article
+      ? `<article class="max-w-4xl mx-auto space-y-6"><button onclick="window.closeSingleArticleView()" class="rounded-xl bg-sky-500 px-4 py-2 text-xs font-black text-gray-950">← العودة</button><img src="${escapeHTML(article.image)}" alt="" class="w-full max-h-[28rem] rounded-3xl object-cover"><span class="text-sky-400 text-xs font-bold">${escapeHTML(article.category || '')}</span><h1 class="text-3xl font-black">${escapeHTML(article.title)}</h1><p class="text-gray-400 text-xs">${escapeHTML(article.author || '')} • ${escapeHTML(article.date || '')}</p><div class="whitespace-pre-line leading-8 text-gray-200">${escapeHTML(article.content || article.summary)}</div></article>`
+      : newsLoading ? '<p class="py-20 text-center" role="status">جارٍ تحميل المقال...</p>' : '<p class="py-20 text-center">المقال غير موجود.</p>';
   }
 
   function render() {
@@ -377,6 +429,28 @@
     render();
   }
 
+  async function fetchArticleSource(url) {
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`Unable to load ${url} (${response.status})`);
+    const articles = validArticles(await response.json());
+    if (!articles) throw new Error(`${url} must contain an article array or object`);
+    return articles;
+  }
+
+  async function loadArticleSource() {
+    try {
+      return await fetchArticleSource('/data/sportsData.json');
+    } catch (error) {
+      const cachedArticles = storedArticles(SPORTS_DATA_STORAGE_KEY);
+      const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
+      if (cachedArticles.length || manualPosts.length) {
+        console.warn('Unable to load published sports news; using localStorage articles.', error);
+        return cachedArticles;
+      }
+      throw error;
+    }
+  }
+
   window.handleReadArticle = (id, sourceUrl) => {
     if (sourceUrl && /^(https?:|\.\/articles\/)/.test(sourceUrl)) window.open(sourceUrl, '_blank', 'noopener');
     else openArticle(id, true);
@@ -413,29 +487,21 @@
     if (reset) reset.addEventListener('click', () => { state.searchQuery = ''; if (search) search.value = ''; renderNews(); });
     window.addEventListener('hashchange', checkRoute);
     window.addEventListener('popstate', checkRoute);
-    window.addEventListener('storage', event => { if (['sz_sports_data_v5', 'sz_manual_posts'].includes(event.key)) render(); });
+    window.addEventListener('storage', event => {
+      if ([SPORTS_DATA_STORAGE_KEY, MANUAL_POSTS_STORAGE_KEY].includes(event.key)) render();
+    });
     checkRoute();
     if (document.body.dataset.page === 'standings' && ENABLE_LIVE_API) loadStandings('PL');
-    const storedArticleIsOpen = state.activeSingleArticleId &&
-      getNews().some(item => String(item.id) === String(state.activeSingleArticleId));
-    if (!storedArticleIsOpen) {
-      fetch('./data/sports-data.json')
-        .then(response => {
-          if (response.status === 404) return null;
-          if (!response.ok) throw new Error(`Unable to load sports-data.json (${response.status})`);
-          return response.json();
-        })
-        .then(data => {
-          if (!data) return;
-          if (!Array.isArray(data.news)) throw new Error('sports-data.json must contain a news array');
-          sourceNews = data.news;
-          render();
-        })
-        .catch(error => {
-          sourceNews = [];
-          console.error('Failed to load canonical sports news:', error);
-        });
-    }
+    loadArticleSource()
+      .then(articles => { sourceNews = articles; })
+      .catch(error => {
+        sourceNews = [];
+        console.error('Failed to load canonical sports news:', error);
+      })
+      .finally(() => {
+        newsLoading = false;
+        render();
+      });
     loadMatches('PL');
     window.addEventListener('click', event => { if (event.target?.id === 'match-details-modal') window.closeMatchModal(); });
   }
