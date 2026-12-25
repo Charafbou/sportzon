@@ -156,46 +156,10 @@
         <span class="sr-only">تصفية الأخبار والمباريات حسب القسم</span>
         <select id="categoryFilterSelect" class="league-category-select" aria-label="تصفية الأخبار والمباريات حسب القسم">
           <option value="all">الرئيسية</option>
-          <option value="botola">البطولة برو</option>
-          <option value="international">دولي</option>
-          <option value="ligue1">الدوري الفرنسي</option>
-          <option value="seriea">الدوري الإيطالي</option>
-          <option value="bundesliga">الدوري الألماني</option>
-          <option value="arab">الكرة العربية</option>
-          <option value="PD">الدوري الإسباني</option>
-          <option value="PL">الدوري الإنجليزي</option>
-          <option value="CL">دوري أبطال أوروبا</option>
         </select>
       </label>
       <button data-league="all" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-sky-500 text-gray-950 shadow-md">
         <span>🏠 الرئيسية</span>
-      </button>
-      <button data-league="botola" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
-        <span>🇲🇦 البطولة برو</span>
-      </button>
-      <button data-league="international" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
-        <span>🌍 دولي</span>
-      </button>
-      <button data-league="arab" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
-        <span>🌙 الكرة العربية</span>
-      </button>
-      <button data-league="PD" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
-        <span>🇪🇸 الدوري الإسباني</span>
-      </button>
-      <button data-league="PL" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
-        <span>🏴󠁧󠁢󠁥󠁮󠁧󠁿 الدوري الإنجليزي</span>
-      </button>
-      <button data-league="seriea" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
-        <span>🇮🇹 الدوري الإيطالي</span>
-      </button>
-      <button data-league="bundesliga" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
-        <span>🇩🇪 الدوري الألماني</span>
-      </button>
-      <button data-league="ligue1" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
-        <span>🇫🇷 الدوري الفرنسي</span>
-      </button>
-      <button data-league="CL" class="league-tab-btn px-3.5 py-1.5 rounded-xl font-black shrink-0 flex items-center gap-1 transition-all cursor-pointer bg-[#1b2a3a] text-gray-300 hover:bg-gray-800">
-        <span>🏆 دوري أبطال أوروبا</span>
       </button>
     </div>
   </nav>
@@ -289,27 +253,6 @@
 
           <section id="quickCategoryTiles" class="quick-category-grid sz-sidebar-card" aria-label="أقسام الموقع">
             <h3 class="sz-sidebar-title"><span aria-hidden="true">▦</span> أقسام الموقع</h3>
-            <button type="button" data-filter-league="all" class="quick-category-tile is-active">
-              <span class="quick-category-icon">📰</span><span>الرئيسية</span>
-            </button>
-            <button type="button" data-filter-league="botola" class="quick-category-tile">
-              <span class="quick-category-icon">🇲🇦</span><span>البطولة برو</span>
-            </button>
-            <button type="button" data-filter-league="international" class="quick-category-tile">
-              <span class="quick-category-icon">🌍</span><span>دولي</span>
-            </button>
-            <button type="button" data-filter-league="ligue1" class="quick-category-tile">
-              <span class="quick-category-icon">🇫🇷</span><span>الدوري الفرنسي</span>
-            </button>
-            <button type="button" data-filter-league="seriea" class="quick-category-tile">
-              <span class="quick-category-icon">🇮🇹</span><span>الدوري الإيطالي</span>
-            </button>
-            <button type="button" data-filter-league="bundesliga" class="quick-category-tile">
-              <span class="quick-category-icon">🇩🇪</span><span>الدوري الألماني</span>
-            </button>
-            <button type="button" data-filter-league="arab" class="quick-category-tile">
-              <span class="quick-category-icon">🌙</span><span>الكرة العربية</span>
-            </button>
           </section>
 
         </aside>
@@ -440,6 +383,7 @@
   </footer>
 
   <!-- Self-Contained Script Inclusion with Defer -->
+  <script src="./js/categories-config.js" defer></script>
   <script src="./js/app.js?v=3.2" defer></script>
 </body>
 </html>

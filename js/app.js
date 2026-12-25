@@ -2,32 +2,24 @@
 (function () {
   'use strict';
 
+  const SZ_CATEGORIES = window.SZ_CATEGORIES;
+  if (!SZ_CATEGORIES) throw new Error('js/categories-config.js must load before js/app.js');
   const CACHE_TTL_MS = 10 * 60 * 1000;
   const pendingRequests = new Map();
-  const API_LEAGUES = ['PL', 'PD', 'SA', 'BL1', 'CL', 'EL', 'ECL', 'FL1'];
-  const API_LEAGUE_FOR_FILTER = { ligue1: 'FL1', seriea: 'SA', bundesliga: 'BL1' };
+  const API_LEAGUES = [...new Set(SZ_CATEGORIES.competitions.map(item => item.apiCode).filter(Boolean))];
+  const API_LEAGUE_FOR_FILTER = Object.fromEntries(SZ_CATEGORIES.competitions
+    .filter(item => item.apiCode && item.apiCode !== item.id)
+    .map(item => [item.id, item.apiCode]));
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
   const FALLBACK_IMAGE = './assets/sport-zone-default.svg';
   const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
   const SPORTS_DATA_STORAGE_KEY = 'sz_sports_data_v5';
   const MANUAL_POSTS_STORAGE_KEY = 'sz_manual_posts';
   const LEAGUE_NAMES = {
-    all: 'الرئيسية', botola: 'البطولة برو 🇲🇦', PL: 'الدوري الإنجليزي 🏴',
-    PD: 'الدوري الإسباني 🇪🇸', SA: 'الدوري الإيطالي 🇮🇹',
-    BL1: 'الدوري الألماني 🇩🇪', FL1: 'الدوري الفرنسي 🇫🇷', CL: 'دوري أبطال أوروبا 🏆',
-    EL: 'الدوري الأوروبي 🏆', ECL: 'دوري المؤتمر الأوروبي 🏆',
-    international: 'دولي', ligue1: 'الدوري الفرنسي', seriea: 'الدوري الإيطالي',
-    bundesliga: 'الدوري الألماني', arab: 'الكرة العربية'
+    all: SZ_CATEGORIES.all.label,
+    ...Object.fromEntries(SZ_CATEGORIES.competitions.map(item => [item.id, `${item.label}${item.icon ? ` ${item.icon}` : ''}`]))
   };
-  const NEWS_ONLY_LEAGUES = ['botola', 'international', 'arab'];
-  const OTHER_SPORTS = {
-    volleyball: ['كرة الطائرة', 'الكرة الطائرة', 'كرة طائرة', 'الطائرة', 'volleyball'],
-    handball: ['كرة اليد', 'الكرة اليد', 'handball'],
-    basketball: ['كرة السلة', 'الكرة السلة', 'السلة', 'basketball'],
-    futsal: ['كرة القدم داخل القاعة', 'كرة الصالات', 'داخل القاعة', 'futsal', 'indoor football', 'indoor soccer'],
-    boxing: ['الملاكمة', 'ملاكمة', 'boxing'],
-    athletics: ['ألعاب القوى', 'العاب القوى', 'athletics', 'track and field']
-  };
+  const NEWS_ONLY_LEAGUES = SZ_CATEGORIES.competitions.filter(item => item.newsOnly).map(item => item.id);
   const SPORT_METADATA_FIELDS = ['sport', 'sports', 'sportType', 'sportsType', 'sport_type', 'sportCategory', 'sportName', 'type', 'category', 'categorySlug', 'tag', 'tags'];
   const state = { primarySection: 'football', activeOtherSport: 'volleyball', activeLeague: 'all', selectedDateFilter: 'today', searchQuery: '', activeSingleArticleId: null };
   let matches = [];
@@ -96,23 +88,12 @@
   }
 
   function apiLeagueForFilter(code) {
-    return API_LEAGUE_FOR_FILTER[code] || code;
+    return API_LEAGUE_FOR_FILTER[code] || SZ_CATEGORIES.apiLeagueForFilter(code);
   }
 
   function normalizeLeagueFilter(code) {
-    if (code === 'SA') return 'seriea';
-    if (code === 'BL1') return 'bundesliga';
-    if (code === 'FL1') return 'ligue1';
-    return code;
-  }
-
-  function normalizeSportLabel(value) {
-    return String(value || '')
-      .toLowerCase()
-      .replace(/[\u064B-\u065F\u0670]/g, '')
-      .replace(/ـ/g, '')
-      .replace(/[إأآٱ]/g, 'ا')
-      .trim();
+    if (code === 'all') return code;
+    return SZ_CATEGORIES.normalizeCompetition(code) || code;
   }
 
   function metadataValues(value) {
@@ -122,16 +103,12 @@
 
   function explicitOtherSport(item) {
     const metadata = SPORT_METADATA_FIELDS.flatMap(field => metadataValues(item[field]));
-    const isFutsalLabel = value => ['كرة القدم داخل القاعة', 'كرة الصالات', 'داخل القاعة', 'futsal', 'indoor football', 'indoor soccer']
-      .some(alias => normalizeSportLabel(value).includes(normalizeSportLabel(alias)));
+    const isFutsalLabel = value => SZ_CATEGORIES.otherSportFor(value) === 'futsal';
     if (metadata.some(value => /mercato|ميركاتو/i.test(value)) ||
       metadata.some(value => /football|soccer|كرة القدم/i.test(value) && !isFutsalLabel(value))) return null;
     if (/\/articles\/(?:champions-league-analysis|mercato-economics|tactics-modern-football)\.html(?:[?#]|$)/i.test(item.sourceUrl || '')) return null;
-    for (const [sport, aliases] of Object.entries(OTHER_SPORTS)) {
-      if (metadata.some(value => {
-        const normalized = normalizeSportLabel(value);
-        return aliases.some(alias => normalized.includes(normalizeSportLabel(alias)));
-      })) return sport;
+    for (const sport of SZ_CATEGORIES.otherSports) {
+      if (metadata.some(value => SZ_CATEGORIES.otherSportFor(value) === sport.id)) return sport.id;
     }
     return null;
   }
@@ -262,7 +239,7 @@
       list = list.filter(isMoroccoNews);
     } else {
       list = list.filter(item => !explicitOtherSport(item));
-      if (state.activeLeague !== 'all') list = list.filter(item => item.league === state.activeLeague || item.categorySlug === state.activeLeague || (item.category || '').includes(state.activeLeague));
+      if (state.activeLeague !== 'all') list = list.filter(item => SZ_CATEGORIES.matchesCompetition(item, state.activeLeague));
     }
     if (state.searchQuery) list = list.filter(item => `${item.title || ''} ${item.summary || ''} ${item.category || ''} ${item.keywords || ''}`.toLowerCase().includes(state.searchQuery));
     return list;
@@ -406,8 +383,8 @@
     const layout = document.getElementById('homeNewsLayout');
     const videos = document.getElementById('videos');
     const sectionCopy = {
-      morocco: ['المنتخب المغربي', 'أخبار المنتخب الوطني والمحترفين المغاربة من المقالات المنشورة.'],
-      otherSports: ['رياضات أخرى', 'اختر فرعاً لعرض المقالات المصنفة صراحةً ضمنه.']
+      morocco: [SZ_CATEGORIES.primarySections.find(item => item.id === 'morocco').label, 'أخبار المنتخب الوطني والمحترفين المغاربة من المقالات المنشورة.'],
+      otherSports: [SZ_CATEGORIES.primarySections.find(item => item.id === 'otherSports').label, 'اختر فرعاً لعرض المقالات المصنفة صراحةً ضمنه.']
     }[state.primarySection];
     if (leagueNav) leagueNav.classList.toggle('hidden', state.primarySection !== 'football');
     if (otherSportsNav) {
@@ -519,7 +496,7 @@
   }
 
   function switchOtherSport(sport) {
-    if (!Object.prototype.hasOwnProperty.call(OTHER_SPORTS, sport)) return;
+    if (!SZ_CATEGORIES.otherSports.some(item => item.id === sport)) return;
     state.primarySection = 'otherSports';
     state.activeOtherSport = sport;
     state.activeLeague = 'all';
@@ -593,6 +570,8 @@
   window.szAppController = { state, render, switchLeague, switchPrimarySection, switchOtherSport, switchDateTab: switchDate, openSingleArticleView: openArticle };
 
   function init() {
+    SZ_CATEGORIES.renderCompetitionControls(document);
+    SZ_CATEGORIES.renderSectionControls(document);
     if (document.body.dataset.page === 'standings') {
       state.activeLeague = 'PL';
       document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => button.classList.toggle('active', button.dataset.league === 'PL'));

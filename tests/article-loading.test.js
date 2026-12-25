@@ -5,15 +5,19 @@ import test from 'node:test';
 
 const appSource = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const appBundleSource = readFileSync(new URL('../js/app-bundle.js', import.meta.url), 'utf8');
+const categoriesConfigSource = readFileSync(new URL('../js/categories-config.js', import.meta.url), 'utf8');
+const indexSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const newsSource = readFileSync(new URL('../news.html', import.meta.url), 'utf8');
 const publishedSportsData = JSON.parse(readFileSync(new URL('../data/sportsData.json', import.meta.url), 'utf8'));
 
 function createNode() {
+  const classStates = {};
   return {
     style: {},
     innerHTML: '',
     value: '',
     hidden: false,
-    classList: { toggle() {} },
+    classList: { toggle(name, force) { classStates[name] = force; }, states: classStates },
     querySelectorAll() { return []; },
     setAttribute() {}
   };
@@ -30,7 +34,10 @@ function createPage({ page = '', articleId = '', payload, storage = {} }) {
     primarySectionHeadingTitle: createNode(),
     primarySectionHeadingDescription: createNode(),
     homeNewsLayout: createNode(),
-    videos: createNode()
+    videos: createNode(),
+    tickerMatchesSection: createNode(),
+    matchScheduleWidget: createNode(),
+    standingsWidget: createNode()
   };
   const documentEvents = {};
   const errors = [];
@@ -40,6 +47,7 @@ function createPage({ page = '', articleId = '', payload, storage = {} }) {
     scrollTo() {},
     open() {}
   };
+  runInNewContext(categoriesConfigSource, { window });
   const document = {
     body: { dataset: { page } },
     readyState: 'loading',
@@ -100,6 +108,124 @@ test('non-admin article loaders use the canonical sports data path', () => {
   assert.ok(appBundleSource.includes("fetch('/data/sportsData.json'"));
   assert.ok(!appSource.includes(legacyFilename));
   assert.ok(!appBundleSource.includes(legacyFilename));
+});
+
+test('shared category config owns competition, section, sport, and page filter options', () => {
+  const window = {};
+  runInNewContext(categoriesConfigSource, { window });
+  const categories = window.SZ_CATEGORIES;
+  const requiredCompetitions = ['world-cup', 'afcon', 'asian-cup', 'euro', 'copa-america', 'europa-league', 'conference-league'];
+  const expectedSports = [
+    ['volleyball', 'كرة الطائرة'],
+    ['handball', 'كرة اليد'],
+    ['basketball', 'السلة'],
+    ['futsal', 'داخل القاعة'],
+    ['boxing', 'الملاكمة'],
+    ['athletics', 'ألعاب القوى']
+  ];
+
+  assert.ok(categories, 'the browser config exposes window.SZ_CATEGORIES');
+  assert.deepEqual(JSON.parse(JSON.stringify(categories.competitions.filter(item => requiredCompetitions.includes(item.id)).map(item => item.id).sort())), requiredCompetitions.sort());
+  assert.deepEqual(JSON.parse(JSON.stringify(categories.primarySections.map(item => item.label))), ['كرة القدم', 'المنتخب المغربي', 'رياضات أخرى']);
+  assert.deepEqual(JSON.parse(JSON.stringify(categories.otherSports.map(({ id, label }) => [id, label]))), expectedSports);
+  assert.deepEqual(
+    [...new Set(categories.competitions.map(item => item.apiCode).filter(Boolean))].sort(),
+    ['BL1', 'CL', 'ECL', 'EL', 'FL1', 'PD', 'PL', 'SA']
+  );
+
+  const select = { innerHTML: '' };
+  const navigation = { innerHTML: '' };
+  const tiles = { innerHTML: '', querySelector: () => ({ outerHTML: '<h3>Sections</h3>' }) };
+  categories.renderCompetitionControls({
+    getElementById(id) {
+      return { categoryFilterSelect: select, leagueNavContainer: navigation, quickCategoryTiles: tiles }[id] || null;
+    }
+  });
+  for (const id of requiredCompetitions) {
+    assert.ok(select.innerHTML.includes(`value="${id}"`), `${id} appears in the shared dropdown`);
+    assert.ok(navigation.innerHTML.includes(`data-league="${id}"`), `${id} appears in navigation`);
+    assert.ok(tiles.innerHTML.includes(`data-filter-league="${id}"`), `${id} appears in the section tiles`);
+  }
+
+  const sportsNavigation = { innerHTML: '' };
+  const sectionLinks = categories.primarySections.map(item => ({ dataset: { primarySection: item.id }, textContent: '' }));
+  categories.renderSectionControls({
+    querySelector(selector) {
+      return selector === '#otherSportsNav .sz-other-sports-nav-inner' ? sportsNavigation : null;
+    },
+    querySelectorAll() { return sectionLinks; }
+  });
+  const sportIds = [...sportsNavigation.innerHTML.matchAll(/data-other-sport="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(sportIds, expectedSports.map(([id]) => id));
+  assert.deepEqual(JSON.parse(JSON.stringify(sectionLinks.map(link => link.textContent))), ['كرة القدم', 'المنتخب المغربي', 'رياضات أخرى']);
+
+  const indexConfig = indexSource.indexOf('js/categories-config.js');
+  const indexApp = indexSource.indexOf('js/app.js');
+  const newsConfig = newsSource.indexOf('js/categories-config.js');
+  const newsApp = newsSource.indexOf('js/app.js');
+  assert.ok(indexConfig >= 0 && indexConfig < indexApp, 'index loads the shared config before app.js');
+  assert.ok(newsConfig >= 0 && newsConfig < newsApp, 'news loads the shared config before app.js');
+  assert.ok(appBundleSource.includes('window.SZ_CATEGORIES'), 'app-bundle.js consumes the shared config');
+  assert.ok(appBundleSource.includes('SZ_CATEGORIES.matchesCompetition'), 'app-bundle.js uses shared competition matching');
+  assert.ok(appBundleSource.includes('item.apiCode === apiLeague'), 'app-bundle.js recognizes every configured standings competition');
+  assert.match(appBundleSource, /\bEL:\s*\{/);
+  assert.match(appBundleSource, /\bECL:\s*\{/);
+});
+
+test('canonical sports data contains only the retained manual articles, with no demo news', () => {
+  assert.ok(publishedSportsData.news.length > 0);
+  assert.ok(publishedSportsData.news.every(article => article.isManual === true));
+  assert.ok(publishedSportsData.news.every(article => !/demo|sample|placeholder/i.test(article.title || '')));
+});
+
+test('new competition slugs normalize and isolate their news filters', async () => {
+  const newCompetitions = [
+    ['world-cup', 'FIFA World Cup'],
+    ['afcon', 'كأس الأمم الإفريقية'],
+    ['asian-cup', 'AFC Asian Cup'],
+    ['euro', 'UEFA Euro'],
+    ['copa-america', 'Copa América'],
+    ['europa-league', 'EL'],
+    ['conference-league', 'ECL']
+  ];
+  const articles = newCompetitions.map(([id], index) => ({
+    id: `competition-${index}`,
+    title: `Competition article ${id}END`,
+    league: id,
+    categorySlug: id
+  }));
+
+  for (const [index, [id, alias]] of newCompetitions.entries()) {
+    const window = {};
+    runInNewContext(categoriesConfigSource, { window });
+    assert.equal(window.SZ_CATEGORIES.normalizeCompetition(alias), id);
+    const app = createPage({ payload: { news: articles } });
+    await settle();
+    app.window.szAppController.switchLeague(id);
+    const rendered = app.nodes.heroArticleContainer.innerHTML + app.nodes.newsGridContainer.innerHTML;
+    assert.ok(rendered.includes(`Competition article ${id}END`), `${id} renders its matching article`);
+    for (const [otherIndex, [otherId]] of newCompetitions.entries()) {
+      if (otherIndex !== index) assert.ok(!rendered.includes(`Competition article ${otherId}END`), `${id} excludes ${otherId}`);
+    }
+  }
+});
+
+test('botola remains news-only and GMT/timezone plus eight standings leagues remain configured', async () => {
+  const app = createPage({
+    payload: { news: [{ id: 'botola-news', title: 'Botola story', league: 'البطولة برو' }] }
+  });
+  await settle();
+  app.window.szAppController.switchLeague('botola');
+
+  assert.equal(app.window.szAppController.state.activeLeague, 'botola');
+  assert.equal(app.nodes.tickerMatchesSection.classList.states.hidden, true);
+  assert.equal(app.nodes.matchScheduleWidget.classList.states.hidden, true);
+  assert.equal(app.nodes.standingsWidget.classList.states.hidden, true);
+  assert.equal(app.requests.length, 1, 'only the canonical article source is requested for news-only Botola');
+  assert.match(indexSource, /توقيت GMT/);
+  assert.match(newsSource, /توقيت المغرب GMT/);
+  assert.match(appSource, /timeZone: 'UTC'/);
+  assert.match(appSource, / GMT/);
 });
 
 const manualArticles = [

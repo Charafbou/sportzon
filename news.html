@@ -57,14 +57,13 @@
   <nav class="main-nav" aria-label="أقسام الدوريات">
     <div class="container">
       <div id="leagueNavContainer" class="league-nav">
+      <label class="league-filter-label">
+        <span class="sr-only">تصفية الأخبار حسب البطولة</span>
+        <select id="categoryFilterSelect" class="league-category-select" aria-label="تصفية الأخبار حسب البطولة">
+          <option value="all">الرئيسية</option>
+        </select>
+      </label>
         <button type="button" class="league-tab-btn active" data-league="all">الكل</button>
-        <button type="button" class="league-tab-btn" data-league="botola">🇲🇦 البطولة برو</button>
-        <button type="button" class="league-tab-btn" data-league="PD">🇪🇸 الدوري الإسباني</button>
-        <button type="button" class="league-tab-btn" data-league="PL">🏴 الدوري الإنجليزي</button>
-        <button type="button" class="league-tab-btn" data-league="FL1">🇫🇷 الدوري الفرنسي</button>
-        <button type="button" class="league-tab-btn" data-league="SA">🇮🇹 الدوري الإيطالي</button>
-        <button type="button" class="league-tab-btn" data-league="BL1">🇩🇪 الدوري الألماني</button>
-        <button type="button" class="league-tab-btn" data-league="CL">🏆 دوري أبطال أوروبا</button>
       </div>
     </div>
   </nav>
@@ -105,6 +104,7 @@
   </footer>
 
   <div id="szToast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./js/categories-config.js" defer></script>
   <script src="./js/app.js?v=3.2" defer></script>
 </body>
 </html>
