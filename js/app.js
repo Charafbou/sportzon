@@ -23,6 +23,7 @@
   const standings = {};
   const standingsLoading = new Set();
   let sourceNews = [];
+  let newsLoading = true;
 
   function escapeHTML(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[char]);
@@ -34,6 +35,27 @@
 
   function readStorage(key, fallback) {
     try { return safeReadJSON(localStorage.getItem(key), fallback); } catch (_) { return fallback; }
+  }
+
+  function normalizeArticles(payload) {
+    const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+    let collection = payload;
+
+    if (isRecord(payload)) {
+      const wrapped = ['articles', 'posts', 'news']
+        .map(key => payload[key])
+        .find(value => Array.isArray(value) || isRecord(value));
+      if (wrapped !== undefined) collection = wrapped;
+      else if (typeof payload.title === 'string') collection = [payload];
+    }
+
+    if (Array.isArray(collection)) return collection;
+    if (!isRecord(collection)) return null;
+    return Object.entries(collection).map(([id, article]) => {
+      if (!isRecord(article)) return article;
+      const articleId = article.id == null || String(article.id).trim() === '' ? id : article.id;
+      return { ...article, id: articleId };
+    });
   }
 
   function apiLeagueForFilter(code) {
@@ -283,7 +305,9 @@
     if (!state.activeSingleArticleId) { home.style.display = ''; articleView.style.display = 'none'; return; }
     const article = getNews().find(item => String(item.id) === String(state.activeSingleArticleId));
     home.style.display = 'none'; articleView.style.display = 'block';
-    articleView.innerHTML = article ? `<article class="max-w-4xl mx-auto space-y-6"><button onclick="window.closeSingleArticleView()" class="rounded-xl bg-sky-500 px-4 py-2 text-xs font-black text-gray-950">← العودة</button><img src="${escapeHTML(article.image)}" alt="" class="w-full max-h-[28rem] rounded-3xl object-cover"><span class="text-sky-400 text-xs font-bold">${escapeHTML(article.category || '')}</span><h1 class="text-3xl font-black">${escapeHTML(article.title)}</h1><p class="text-gray-400 text-xs">${escapeHTML(article.author || '')} • ${escapeHTML(article.date || '')}</p><div class="whitespace-pre-line leading-8 text-gray-200">${escapeHTML(article.content || article.summary)}</div></article>` : '<p class="py-20 text-center">المقال غير موجود.</p>';
+    articleView.innerHTML = article
+      ? `<article class="max-w-4xl mx-auto space-y-6"><button onclick="window.closeSingleArticleView()" class="rounded-xl bg-sky-500 px-4 py-2 text-xs font-black text-gray-950">← العودة</button><img src="${escapeHTML(article.image)}" alt="" class="w-full max-h-[28rem] rounded-3xl object-cover"><span class="text-sky-400 text-xs font-bold">${escapeHTML(article.category || '')}</span><h1 class="text-3xl font-black">${escapeHTML(article.title)}</h1><p class="text-gray-400 text-xs">${escapeHTML(article.author || '')} • ${escapeHTML(article.date || '')}</p><div class="whitespace-pre-line leading-8 text-gray-200">${escapeHTML(article.content || article.summary)}</div></article>`
+      : newsLoading ? '<p class="py-20 text-center" role="status">جارٍ تحميل المقال...</p>' : '<p class="py-20 text-center">المقال غير موجود.</p>';
   }
 
   function render() {
@@ -416,26 +440,28 @@
     window.addEventListener('storage', event => { if (['sz_sports_data_v5', 'sz_manual_posts'].includes(event.key)) render(); });
     checkRoute();
     if (document.body.dataset.page === 'standings' && ENABLE_LIVE_API) loadStandings('PL');
-    const storedArticleIsOpen = state.activeSingleArticleId &&
-      getNews().some(item => String(item.id) === String(state.activeSingleArticleId));
-    if (!storedArticleIsOpen) {
-      fetch('./data/sports-data.json')
-        .then(response => {
-          if (response.status === 404) return null;
-          if (!response.ok) throw new Error(`Unable to load sports-data.json (${response.status})`);
-          return response.json();
-        })
-        .then(data => {
-          if (!data) return;
-          if (!Array.isArray(data.news)) throw new Error('sports-data.json must contain a news array');
-          sourceNews = data.news;
-          render();
-        })
-        .catch(error => {
-          sourceNews = [];
-          console.error('Failed to load canonical sports news:', error);
-        });
-    }
+    fetch('/data/sportsData.json', { cache: 'no-cache' })
+      .then(response => {
+        if (!response.ok) throw new Error(`Unable to load sportsData.json (${response.status})`);
+        return response.json();
+      })
+      .then(data => {
+        const articles = normalizeArticles(data);
+        if (!articles) throw new Error('sportsData.json must contain an article array or object');
+        sourceNews = articles.filter(article =>
+          article && typeof article === 'object' && !Array.isArray(article) &&
+          article.id != null && String(article.id).trim() &&
+          typeof article.title === 'string' && article.title.trim()
+        );
+      })
+      .catch(error => {
+        sourceNews = [];
+        console.error('Failed to load canonical sports news:', error);
+      })
+      .finally(() => {
+        newsLoading = false;
+        render();
+      });
     loadMatches('PL');
     window.addEventListener('click', event => { if (event.target?.id === 'match-details-modal') window.closeMatchModal(); });
   }
