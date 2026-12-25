@@ -69,7 +69,17 @@
         article.id != null && String(article.id).trim() &&
         typeof article.title === 'string' && article.title.trim()
       )
-      .map(article => ({ ...article, id: String(article.id).trim() }));
+      .map(article => ({
+        ...article,
+        id: String(article.id).trim(),
+        title: article.title.trim(),
+        summary: normalizeArticleText(article.summary),
+        content: normalizeArticleText(article.content)
+      }));
+  }
+
+  function normalizeArticleText(value) {
+    return typeof value === 'string' ? value.replace(/\\r\\n|\\n|\\r/g, '\n') : value;
   }
 
   function storedArticles(key) {
