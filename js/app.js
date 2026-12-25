@@ -431,7 +431,6 @@
 
   async function fetchArticleSource(url) {
     const response = await fetch(url, { cache: 'no-cache' });
-    if (response.status === 404) return null;
     if (!response.ok) throw new Error(`Unable to load ${url} (${response.status})`);
     const articles = validArticles(await response.json());
     if (!articles) throw new Error(`${url} must contain an article array or object`);
@@ -439,25 +438,17 @@
   }
 
   async function loadArticleSource() {
-    const failures = [];
-    for (const url of ['/data/sportsData.json', '/data/sports-data.json']) {
-      try {
-        const articles = await fetchArticleSource(url);
-        if (articles !== null) return articles;
-        failures.push(new Error(`Unable to load ${url} (404)`));
-      } catch (error) {
-        failures.push(error);
+    try {
+      return await fetchArticleSource('/data/sportsData.json');
+    } catch (error) {
+      const cachedArticles = storedArticles(SPORTS_DATA_STORAGE_KEY);
+      const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
+      if (cachedArticles.length || manualPosts.length) {
+        console.warn('Unable to load published sports news; using localStorage articles.', error);
+        return cachedArticles;
       }
+      throw error;
     }
-
-    const cachedArticles = storedArticles(SPORTS_DATA_STORAGE_KEY);
-    const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
-    if (cachedArticles.length || manualPosts.length) {
-      console.warn('Unable to load published sports news; using localStorage articles.', failures);
-      return cachedArticles;
-    }
-
-    throw new Error(failures.map(error => error.message).join('; ') || 'No article source was available');
   }
 
   window.handleReadArticle = (id, sourceUrl) => {

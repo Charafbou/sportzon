@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
 const appSource = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+const appBundleSource = readFileSync(new URL('../js/app-bundle.js', import.meta.url), 'utf8');
 
 function createPage({ page = '', articleId = '', payload, storage = {} }) {
   const nodes = {
@@ -72,6 +73,14 @@ function createPage({ page = '', articleId = '', payload, storage = {} }) {
 function settle() {
   return new Promise(resolve => setImmediate(resolve));
 }
+
+test('non-admin article loaders use the canonical sports data path', () => {
+  const legacyFilename = ['sports', 'data.json'].join('-');
+  assert.ok(appSource.includes("fetchArticleSource('/data/sportsData.json')"));
+  assert.ok(appBundleSource.includes("fetch('/data/sportsData.json'"));
+  assert.ok(!appSource.includes(legacyFilename));
+  assert.ok(!appBundleSource.includes(legacyFilename));
+});
 
 const manualArticles = [
   {
