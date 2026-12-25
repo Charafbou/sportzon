@@ -1051,7 +1051,7 @@
 
     const categorySelect = document.getElementById('categoryFilterSelect');
     if (categorySelect) categorySelect.addEventListener('change', () => switchLeague(categorySelect.value));
-    document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
+    document.querySelectorAll('#quickCategories [data-filter-league]').forEach(button => {
       button.addEventListener('click', () => switchLeague(button.dataset.filterLeague));
     });
 
@@ -1119,7 +1119,7 @@
     });
     const categorySelect = document.getElementById('categoryFilterSelect');
     if (categorySelect) categorySelect.value = code;
-    document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
+    document.querySelectorAll('#quickCategories [data-filter-league]').forEach(button => {
       button.classList.toggle('is-active', button.dataset.filterLeague === code);
     });
 

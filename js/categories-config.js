@@ -185,7 +185,7 @@
         navigation.innerHTML = `${selectMarkup}${buttons}`;
       }
 
-      const tiles = document.getElementById('quickCategoryTiles');
+      const tiles = document.getElementById('quickCategories');
       if (tiles) {
         const heading = tiles.querySelector('.sz-sidebar-title');
         tiles.innerHTML = `${heading ? heading.outerHTML : '<h3 class="sz-sidebar-title"><span aria-hidden="true">▦</span> أقسام الموقع</h3>'}` +

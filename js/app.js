@@ -460,7 +460,7 @@
     });
     const categorySelect = document.getElementById('categoryFilterSelect');
     if (categorySelect) categorySelect.value = code;
-    document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
+    document.querySelectorAll('#quickCategories [data-filter-league]').forEach(button => {
       button.classList.toggle('is-active', button.dataset.filterLeague === code);
     });
     document.querySelectorAll('#tournamentNav [data-tournament]').forEach(button => {
@@ -600,7 +600,7 @@
     document.querySelectorAll('.mini-leagues [data-league]').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
     const categorySelect = document.getElementById('categoryFilterSelect');
     if (categorySelect) categorySelect.addEventListener('change', () => switchLeague(categorySelect.value));
-    document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
+    document.querySelectorAll('#quickCategories [data-filter-league]').forEach(button => {
       button.addEventListener('click', () => switchLeague(button.dataset.filterLeague, state.primarySection === 'competitions' ? 'competitions' : 'football'));
     });
     document.querySelectorAll('#dateTabsContainer .date-tab-btn').forEach(button => button.addEventListener('click', () => switchDate(button.dataset.date)));

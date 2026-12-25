@@ -471,13 +471,13 @@ body.sz-home #trendingNewsWidget button > span:last-child {
   font-size: 1.15rem;
 }
 
-#quickCategoryTiles {
+#quickCategories {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.45rem;
   margin: 0;
 }
 
-#quickCategoryTiles .quick-category-tile {
+#quickCategories .quick-category-tile {
   justify-content: flex-start;
   min-height: 42px;
   padding: 0.5rem;
@@ -488,14 +488,14 @@ body.sz-home #trendingNewsWidget button > span:last-child {
   font-size: 0.76rem;
 }
 
-#quickCategoryTiles .quick-category-tile:hover,
-#quickCategoryTiles .quick-category-tile.is-active {
+#quickCategories .quick-category-tile:hover,
+#quickCategories .quick-category-tile.is-active {
   color: var(--sz-navy);
   background: #e8f0f8;
   border-color: #cbd9e8;
 }
 
-#quickCategoryTiles .quick-category-icon {
+#quickCategories .quick-category-icon {
   font-size: 1rem;
 }
 
