@@ -9,6 +9,8 @@
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
   const FALLBACK_IMAGE = './assets/sport-zone-default.svg';
   const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
+  const SPORTS_DATA_STORAGE_KEY = 'sz_sports_data_v5';
+  const MANUAL_POSTS_STORAGE_KEY = 'sz_manual_posts';
   const LEAGUE_NAMES = {
     all: 'الرئيسية', botola: 'البطولة برو 🇲🇦', PL: 'الدوري الإنجليزي 🏴',
     PD: 'الدوري الإسباني 🇪🇸', SA: 'الدوري الإيطالي 🇮🇹',
@@ -54,8 +56,24 @@
     return Object.entries(collection).map(([id, article]) => {
       if (!isRecord(article)) return article;
       const articleId = article.id == null || String(article.id).trim() === '' ? id : article.id;
-      return { ...article, id: articleId };
+      return { ...article, id: String(articleId).trim() };
     });
+  }
+
+  function validArticles(payload) {
+    const articles = normalizeArticles(payload);
+    if (!articles) return null;
+    return articles
+      .filter(article =>
+        article && typeof article === 'object' && !Array.isArray(article) &&
+        article.id != null && String(article.id).trim() &&
+        typeof article.title === 'string' && article.title.trim()
+      )
+      .map(article => ({ ...article, id: String(article.id).trim() }));
+  }
+
+  function storedArticles(key) {
+    return validArticles(readStorage(key, null)) || [];
   }
 
   function apiLeagueForFilter(code) {
@@ -155,8 +173,9 @@
   }
 
   function getNews() {
-    const manualPosts = readStorage('sz_manual_posts', []);
-    const posts = [...(Array.isArray(manualPosts) ? manualPosts : []), ...sourceNews];
+    const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
+    const cachedPosts = storedArticles(SPORTS_DATA_STORAGE_KEY);
+    const posts = [...manualPosts, ...sourceNews, ...cachedPosts];
     const seen = new Set();
     const combined = posts.filter(post => {
       if (!post || !post.id || seen.has(String(post.id))) return false;
@@ -401,6 +420,37 @@
     render();
   }
 
+  async function fetchArticleSource(url) {
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`Unable to load ${url} (${response.status})`);
+    const articles = validArticles(await response.json());
+    if (!articles) throw new Error(`${url} must contain an article array or object`);
+    return articles;
+  }
+
+  async function loadArticleSource() {
+    const failures = [];
+    for (const url of ['/data/sportsData.json', '/data/sports-data.json']) {
+      try {
+        const articles = await fetchArticleSource(url);
+        if (articles !== null) return articles;
+        failures.push(new Error(`Unable to load ${url} (404)`));
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+
+    const cachedArticles = storedArticles(SPORTS_DATA_STORAGE_KEY);
+    const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
+    if (cachedArticles.length || manualPosts.length) {
+      console.warn('Unable to load published sports news; using localStorage articles.', failures);
+      return cachedArticles;
+    }
+
+    throw new Error(failures.map(error => error.message).join('; ') || 'No article source was available');
+  }
+
   window.handleReadArticle = (id, sourceUrl) => {
     if (sourceUrl && /^(https?:|\.\/articles\/)/.test(sourceUrl)) window.open(sourceUrl, '_blank', 'noopener');
     else openArticle(id, true);
@@ -437,23 +487,13 @@
     if (reset) reset.addEventListener('click', () => { state.searchQuery = ''; if (search) search.value = ''; renderNews(); });
     window.addEventListener('hashchange', checkRoute);
     window.addEventListener('popstate', checkRoute);
-    window.addEventListener('storage', event => { if (['sz_sports_data_v5', 'sz_manual_posts'].includes(event.key)) render(); });
+    window.addEventListener('storage', event => {
+      if ([SPORTS_DATA_STORAGE_KEY, MANUAL_POSTS_STORAGE_KEY].includes(event.key)) render();
+    });
     checkRoute();
     if (document.body.dataset.page === 'standings' && ENABLE_LIVE_API) loadStandings('PL');
-    fetch('/data/sportsData.json', { cache: 'no-cache' })
-      .then(response => {
-        if (!response.ok) throw new Error(`Unable to load sportsData.json (${response.status})`);
-        return response.json();
-      })
-      .then(data => {
-        const articles = normalizeArticles(data);
-        if (!articles) throw new Error('sportsData.json must contain an article array or object');
-        sourceNews = articles.filter(article =>
-          article && typeof article === 'object' && !Array.isArray(article) &&
-          article.id != null && String(article.id).trim() &&
-          typeof article.title === 'string' && article.title.trim()
-        );
-      })
+    loadArticleSource()
+      .then(articles => { sourceNews = articles; })
       .catch(error => {
         sourceNews = [];
         console.error('Failed to load canonical sports news:', error);
