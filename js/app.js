@@ -377,12 +377,14 @@
     const newsOnly = state.primarySection !== 'football' || NEWS_ONLY_LEAGUES.includes(state.activeLeague);
     const leagueNav = document.querySelector('.sz-league-nav');
     const otherSportsNav = document.getElementById('otherSportsNav');
+    const tournamentNav = document.getElementById('tournamentNav');
     const sectionHeading = document.getElementById('primarySectionHeading');
     const sectionTitle = document.getElementById('primarySectionHeadingTitle');
     const sectionDescription = document.getElementById('primarySectionHeadingDescription');
     const layout = document.getElementById('homeNewsLayout');
     const videos = document.getElementById('videos');
     const sectionCopy = {
+      competitions: [SZ_CATEGORIES.primarySections.find(item => item.id === 'competitions').label, 'اختر بطولة لعرض المقالات المنشورة ضمنها.'],
       morocco: [SZ_CATEGORIES.primarySections.find(item => item.id === 'morocco').label, 'أخبار المنتخب الوطني والمحترفين المغاربة من المقالات المنشورة.'],
       otherSports: [SZ_CATEGORIES.primarySections.find(item => item.id === 'otherSports').label, 'اختر فرعاً لعرض المقالات المصنفة صراحةً ضمنه.']
     }[state.primarySection];
@@ -396,13 +398,22 @@
         button.setAttribute('aria-pressed', String(active));
       });
     }
+    if (tournamentNav) {
+      tournamentNav.hidden = state.primarySection !== 'competitions';
+      tournamentNav.classList.toggle('hidden', state.primarySection !== 'competitions');
+      tournamentNav.querySelectorAll('[data-tournament]').forEach(button => {
+        const active = button.dataset.tournament === state.activeLeague;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
     if (sectionHeading) {
       sectionHeading.hidden = !sectionCopy;
       sectionHeading.classList.toggle('hidden', !sectionCopy);
     }
     if (sectionTitle) sectionTitle.textContent = sectionCopy ? sectionCopy[0] : '';
     if (sectionDescription) sectionDescription.textContent = sectionCopy ? sectionCopy[1] : '';
-    if (layout) layout.classList.toggle('is-primary-section-focused', state.primarySection !== 'football');
+    if (layout) layout.classList.toggle('is-primary-section-focused', ['morocco', 'otherSports'].includes(state.primarySection));
     if (videos) videos.classList.toggle('hidden', state.primarySection !== 'football');
     ['tickerMatchesSection', 'matchScheduleWidget'].forEach(id => {
       const element = document.getElementById(id);
@@ -437,12 +448,7 @@
     }).catch(error => console.warn(`Unable to load ${league} matches from /api/sports`, error));
   }
 
-  function switchLeague(code) {
-    code = normalizeLeagueFilter(code);
-    if (!code || !Object.prototype.hasOwnProperty.call(LEAGUE_NAMES, code)) return;
-    state.primarySection = 'football';
-    state.activeLeague = code;
-    state.activeSingleArticleId = null;
+  function syncLeagueControls(code) {
     document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => {
       const active = normalizeLeagueFilter(button.dataset.league) === code;
       button.classList.toggle('active', active);
@@ -457,40 +463,46 @@
     document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
       button.classList.toggle('is-active', button.dataset.filterLeague === code);
     });
+    document.querySelectorAll('#tournamentNav [data-tournament]').forEach(button => {
+      const active = button.dataset.tournament === code;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function syncPrimaryNav(section) {
+    document.querySelectorAll('.sz-primary-nav [data-primary-section]').forEach(link => {
+      const active = link.dataset.primarySection === section;
+      link.setAttribute('aria-current', active ? 'page' : 'false');
+    });
+  }
+
+  function switchLeague(code, section = 'football') {
+    code = normalizeLeagueFilter(code);
+    if (!code || !Object.prototype.hasOwnProperty.call(LEAGUE_NAMES, code)) return;
+    state.primarySection = section === 'competitions' ? 'competitions' : 'football';
+    state.activeLeague = code;
+    state.activeSingleArticleId = null;
+    syncLeagueControls(code);
+    syncPrimaryNav(state.primarySection);
     render();
     const apiLeague = apiLeagueForFilter(code);
-    if (ENABLE_LIVE_API && API_LEAGUES.includes(apiLeague)) {
+    if (state.primarySection === 'football' && ENABLE_LIVE_API && API_LEAGUES.includes(apiLeague)) {
       loadStandings(apiLeague);
       loadMatches(apiLeague);
     }
   }
 
   function switchPrimarySection(section) {
-    if (!['football', 'morocco', 'otherSports'].includes(section)) return;
+    if (!SZ_CATEGORIES.primarySections.some(item => item.id === section)) return;
     state.primarySection = section;
     state.activeLeague = 'all';
     state.searchQuery = '';
     state.activeSingleArticleId = null;
     const search = document.getElementById('searchInput');
     if (search) search.value = '';
-    document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => {
-      const active = button.dataset.league === 'all';
-      button.classList.toggle('active', active);
-      button.classList.toggle('bg-sky-500', active);
-      button.classList.toggle('text-gray-950', active);
-      button.classList.toggle('shadow-md', active);
-      button.classList.toggle('bg-[#1b2a3a]', !active);
-      button.classList.toggle('text-gray-300', !active);
-    });
-    const categorySelect = document.getElementById('categoryFilterSelect');
-    if (categorySelect) categorySelect.value = 'all';
-    document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
-      button.classList.toggle('is-active', button.dataset.filterLeague === 'all');
-    });
-    document.querySelectorAll('.sz-primary-nav [data-primary-section]').forEach(link => {
-      const active = link.dataset.primarySection === section;
-      link.setAttribute('aria-current', active ? 'page' : 'false');
-    });
+    syncLeagueControls('all');
+    syncPrimaryNav(section);
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -501,6 +513,7 @@
     state.activeOtherSport = sport;
     state.activeLeague = 'all';
     state.activeSingleArticleId = null;
+    syncPrimaryNav('otherSports');
     render();
   }
 
@@ -583,11 +596,12 @@
       switchPrimarySection(link.dataset.primarySection);
     }));
     document.querySelectorAll('#otherSportsNav [data-other-sport]').forEach(button => button.addEventListener('click', () => switchOtherSport(button.dataset.otherSport)));
+    document.querySelectorAll('#tournamentNav [data-tournament]').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.tournament, 'competitions')));
     document.querySelectorAll('.mini-leagues [data-league]').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
     const categorySelect = document.getElementById('categoryFilterSelect');
     if (categorySelect) categorySelect.addEventListener('change', () => switchLeague(categorySelect.value));
     document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
-      button.addEventListener('click', () => switchLeague(button.dataset.filterLeague));
+      button.addEventListener('click', () => switchLeague(button.dataset.filterLeague, state.primarySection === 'competitions' ? 'competitions' : 'football'));
     });
     document.querySelectorAll('#dateTabsContainer .date-tab-btn').forEach(button => button.addEventListener('click', () => switchDate(button.dataset.date)));
     const search = document.getElementById('searchInput');
