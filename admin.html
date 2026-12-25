@@ -843,7 +843,7 @@
           return response.json();
         })
         .then(data => {
-          if (!data || !Array.isArray(data.news)) throw new Error('sports-data.json must contain a news array');
+          if (!data || !Array.isArray(data.news)) throw new Error('sportsData.json must contain a news array');
           SPORTS_DATA = data;
           renderAdminDashboard();
         })
