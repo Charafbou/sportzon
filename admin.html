@@ -405,7 +405,18 @@
 
     function populateAdminCategoryControls() {
       const publishCategory = document.getElementById('news-input-category');
-      [publishCategory, document.getElementById('news-filter-category')].forEach(select => {
+      const filterCategory = document.getElementById('news-filter-category');
+      if (publishCategory) {
+        const selectedCategory = publishCategory.value;
+        publishCategory.innerHTML = adminCategoryOptions(selectedCategory, true);
+        publishCategory.value = selectedCategory;
+      }
+      if (filterCategory) {
+        const selectedCategory = filterCategory.value || 'all';
+        filterCategory.innerHTML = '<option value="all">كل البطولات والأقسام</option>' + adminCategoryOptions();
+        filterCategory.value = selectedCategory;
+      }
+      [publishCategory, filterCategory].forEach(select => {
         if (!select?.options || !SZ_CATEGORIES) return;
         Array.from(select.options).forEach(option => {
           const category = adminCategoryFor(option.value);
