@@ -14,13 +14,18 @@
 (function () {
   'use strict';
 
+  const SZ_CATEGORIES = window.SZ_CATEGORIES;
+  if (!SZ_CATEGORIES) throw new Error('js/categories-config.js must load before js/app-bundle.js');
+
   const OFFICIAL_DOMAIN = 'sportzon.biz';
   const CONTACT_EMAIL = 'contact@sportzon.biz';
 
   // API Config
   const API_KEY = 'eba4f3dbffff48ff8dd42b3a8f11793b';
   const BASE_URL = 'https://api.football-data.org/v4';
-  const API_LEAGUE_FOR_FILTER = { ligue1: 'FL1', seriea: 'SA', bundesliga: 'BL1' };
+  const API_LEAGUE_FOR_FILTER = Object.fromEntries(SZ_CATEGORIES.competitions
+    .filter(item => item.apiCode && item.apiCode !== item.id)
+    .map(item => [item.id, item.apiCode]));
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(window.location.hostname);
 
   // LocalStorage Keys for Admin Posts
@@ -198,6 +203,16 @@
         { position: 2, team: { name: "ريال مدريد", crest: "https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg" }, playedGames: 2, points: 3 },
         { position: 3, team: { name: "مانشستر سيتي", crest: "https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg" }, playedGames: 2, points: 4 }
       ]
+    },
+    EL: {
+      name: 'الدوري الأوروبي 🏆',
+      code: 'EL',
+      standings: []
+    },
+    ECL: {
+      name: 'دوري المؤتمر الأوروبي 🏆',
+      code: 'ECL',
+      standings: []
     }
   };
 
@@ -221,14 +236,12 @@
   let SOURCE_NEWS = [];
 
   function apiLeagueForFilter(code) {
-    return API_LEAGUE_FOR_FILTER[code] || code;
+    return API_LEAGUE_FOR_FILTER[code] || SZ_CATEGORIES.apiLeagueForFilter(code);
   }
 
   function normalizeLeagueFilter(code) {
-    if (code === 'SA') return 'seriea';
-    if (code === 'BL1') return 'bundesliga';
-    if (code === 'FL1') return 'ligue1';
-    return code;
+    if (code === 'all') return code;
+    return SZ_CATEGORIES.normalizeCompetition(code) || code;
   }
 
   /* =========================================================
@@ -563,7 +576,7 @@
     let news = getMergedNews();
 
     if (state.activeLeague !== 'all') {
-      news = news.filter(n => n.league === state.activeLeague || n.categorySlug === state.activeLeague || (n.category && n.category.includes(state.activeLeague)));
+      news = news.filter(n => SZ_CATEGORIES.matchesCompetition(n, state.activeLeague));
     }
 
     if (state.searchQuery) {
@@ -639,14 +652,21 @@
     const titleContainer = document.getElementById('currentLeagueStandingsTitle');
     if (!container) return;
 
+    const competition = SZ_CATEGORIES.competitionFor(state.activeLeague);
     const leagueObj = LEAGUES_DATA[apiLeagueForFilter(state.activeLeague)] || LEAGUES_DATA['all'];
-    if (titleContainer) titleContainer.textContent = leagueObj.name;
+    if (titleContainer) titleContainer.textContent = competition?.label || leagueObj.name;
     if (state.activeLeague === 'all') {
       container.replaceChildren();
       return;
     }
 
-    const standings = state.activeLeague === 'botola' ? [] : (leagueObj.standings || []);
+    if (competition?.newsOnly || !competition?.apiCode) {
+      container.innerHTML = state.activeLeague === 'botola'
+        ? '<div class="standings-empty">تابع أخبار البطولة برو في قسم الأخبار.</div>'
+        : '<div class="standings-empty">لا يتوفر جدول ترتيب لهذا القسم.</div>';
+      return;
+    }
+    const standings = leagueObj.standings || [];
 
     container.innerHTML = standings.map((s, idx) => `
       <div class="p-2.5 rounded-xl bg-[#131e2b] flex items-center justify-between text-xs hover:border-sky-500/30 border border-transparent transition-colors">
@@ -981,7 +1001,7 @@
 
     if (singleArticleView) singleArticleView.style.display = 'none';
     if (mainHomeView) mainHomeView.style.display = 'block';
-    const newsOnly = ['botola', 'international', 'arab'].includes(state.activeLeague);
+    const newsOnly = SZ_CATEGORIES.competitionFor(state.activeLeague)?.newsOnly === true;
     ['tickerMatchesSection', 'matchScheduleWidget'].forEach(id => {
       const element = document.getElementById(id);
       if (element) element.classList.toggle('hidden', newsOnly);
@@ -1017,6 +1037,9 @@
      EVENT LISTENERS & BINDING
      ========================================================= */
   function initEventListeners() {
+    SZ_CATEGORIES.renderCompetitionControls(document);
+    SZ_CATEGORIES.renderSectionControls(document);
+
     // 1. League Navbar Tab Buttons
     const leagueButtons = document.querySelectorAll('#leagueNavContainer .league-tab-btn');
     leagueButtons.forEach(btn => {
@@ -1082,7 +1105,7 @@
 
   function switchLeague(code) {
     code = normalizeLeagueFilter(code);
-    if (!code) return;
+    if (!code || (code !== 'all' && !SZ_CATEGORIES.competitionFor(code))) return;
     state.activeSingleArticleId = null;
     state.activeLeague = code;
 
@@ -1104,7 +1127,7 @@
 
     // Trigger API Fetch for real standings and matches if available for this league
     const apiLeague = apiLeagueForFilter(code);
-    if (['PL', 'PD', 'SA', 'BL1', 'FL1', 'CL'].includes(apiLeague)) {
+    if (SZ_CATEGORIES.competitions.some(item => item.apiCode === apiLeague)) {
       fetchLiveAPIStandings(apiLeague);
       fetchLiveAPIMatches(apiLeague);
     }
