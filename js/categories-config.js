@@ -16,8 +16,8 @@
     { id: 'asian-cup', label: 'كأس آسيا', icon: '🌏', aliases: ['AFC Asian Cup', 'Asian Cup'], newsOnly: true },
     { id: 'euro', label: 'كأس أوروبا', icon: '🌍', aliases: ['UEFA Euro', 'European Championship'], newsOnly: true },
     { id: 'copa-america', label: 'كوبا أمريكا', icon: '🌎', aliases: ['Copa América', 'Copa America'], newsOnly: true },
-    { id: 'international', label: 'دولي', icon: '🌍', aliases: ['international', 'international football'], newsOnly: true },
-    { id: 'arab', label: 'الكرة العربية', icon: '🌙', aliases: ['Arab football', 'الكرة العربية'], newsOnly: true }
+    { id: 'arab', label: 'الكرة العربية', icon: '🌙', aliases: ['Arab football', 'الكرة العربية'], newsOnly: true },
+    { id: 'international', label: 'دولي', icon: '🌍', aliases: ['international', 'international football'], newsOnly: true }
   ].map(competition => Object.freeze({
     ...competition,
     aliases: Object.freeze([competition.id, competition.label, ...competition.aliases])
@@ -34,6 +34,43 @@
     ...sport,
     aliases: Object.freeze([sport.id, sport.label, ...sport.aliases])
   }));
+
+  const primarySections = Object.freeze([
+    Object.freeze({ id: 'football', label: 'كرة القدم' }),
+    Object.freeze({ id: 'competitions', label: 'البطولات' }),
+    Object.freeze({ id: 'morocco', label: 'المنتخب المغربي' }),
+    Object.freeze({ id: 'otherSports', label: 'رياضات أخرى' })
+  ]);
+
+  const articleCategories = Object.freeze([
+    ...competitions.map(item => Object.freeze({
+      id: item.id,
+      label: item.label,
+      category: item.label,
+      categorySlug: item.id,
+      league: item.id,
+      aliases: item.aliases
+    })),
+    ...primarySections
+      .filter(section => section.id !== 'competitions' && section.id !== 'otherSports')
+      .map(section => Object.freeze({
+        id: section.id,
+        label: section.label,
+        category: section.label,
+        categorySlug: section.id,
+        league: section.id,
+        aliases: Object.freeze([section.id, section.label])
+      })),
+    ...otherSports.map(sport => Object.freeze({
+      id: sport.id,
+      label: sport.label,
+      category: sport.label,
+      categorySlug: sport.id,
+      league: sport.id,
+      sport: sport.id,
+      aliases: sport.aliases
+    }))
+  ]);
 
   function normalizeLabel(value) {
     return String(value || '')
@@ -65,12 +102,9 @@
   const categories = {
     all: Object.freeze({ id: 'all', label: 'الرئيسية', icon: '🏠' }),
     competitions: Object.freeze(competitions),
-    primarySections: Object.freeze([
-      Object.freeze({ id: 'football', label: 'كرة القدم' }),
-      Object.freeze({ id: 'morocco', label: 'المنتخب المغربي' }),
-      Object.freeze({ id: 'otherSports', label: 'رياضات أخرى' })
-    ]),
+    primarySections,
     otherSports: Object.freeze(otherSports),
+    articleCategories,
     competitionFor(value) {
       return findByAlias(value, competitions);
     },
@@ -92,12 +126,40 @@
     otherSportFor(value) {
       return findByAlias(value, otherSports)?.id || null;
     },
+    articleCategoryFor(value) {
+      return findByAlias(value, articleCategories);
+    },
+    articleCategoryForItem(item) {
+      const fields = ['categorySlug', 'league', 'category', 'sport', 'sports', 'sportType', 'sportsType', 'sport_type', 'sportCategory', 'sportName', 'type', 'tag', 'tags'];
+      for (const field of fields) {
+        const values = Array.isArray(item?.[field]) ? item[field] : [item?.[field]];
+        for (const value of values) {
+          const category = this.articleCategoryFor(value);
+          if (category) return category;
+        }
+      }
+      return null;
+    },
+    matchesArticleCategory(item, categoryId) {
+      const target = this.articleCategoryFor(categoryId);
+      if (!target) return false;
+      const fields = ['categorySlug', 'league', 'category', 'sport', 'sports', 'sportType', 'sportsType', 'sport_type', 'sportCategory', 'sportName', 'type', 'tag', 'tags'];
+      return fields.some(field => {
+        const values = Array.isArray(item?.[field]) ? item[field] : [item?.[field]];
+        return values.some(value => this.articleCategoryFor(value)?.id === target.id);
+      });
+    },
     renderSectionControls(document) {
       const sports = document.querySelector('#otherSportsNav .sz-other-sports-nav-inner');
       if (sports) {
         sports.innerHTML = otherSports.map((sport, index) =>
           `<button type="button" data-other-sport="${escapeHTML(sport.id)}" aria-pressed="${index === 0}">${escapeHTML(sport.label)}</button>`
         ).join('');
+      }
+      const tournaments = document.querySelector('#tournamentNav .sz-other-sports-nav-inner');
+      if (tournaments) {
+        tournaments.innerHTML = `<button type="button" data-tournament="all" aria-pressed="true">كل البطولات</button>` +
+          competitions.map(item => `<button type="button" data-tournament="${escapeHTML(item.id)}" aria-pressed="false">${escapeHTML(item.label)}</button>`).join('');
       }
       document.querySelectorAll('.sz-primary-nav [data-primary-section]').forEach(link => {
         const section = this.primarySections.find(item => item.id === link.dataset.primarySection);

@@ -120,16 +120,7 @@
             <div>
               <label class="block text-xs font-extrabold text-gray-300 mb-1">البطولة / القسم *</label>
               <select id="news-input-category" required class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors">
-                <option value="البطولة برو|botola">البطولة برو</option>
-                <option value="الدوري الإنجليزي الممتاز|PL">الدوري الإنجليزي الممتاز</option>
-                <option value="الدوري الإسباني|PD">الدوري الإسباني (الليغا)</option>
-                <option value="دوري أبطال أوروبا|CL">دوري أبطال أوروبا</option>
-                <option value="الدوري الإيطالي|seriea">الدوري الإيطالي</option>
-                <option value="الدوري الألماني|bundesliga">الدوري الألماني</option>
-                <option value="دولي|international">دولي</option>
-                <option value="الدوري الفرنسي|ligue1">الدوري الفرنسي</option>
-                <option value="الكرة العربية|arab">الكرة العربية</option>
-                <option value="أخبار عاجلة|international">تغطية خاصة وعاجلة</option>
+                <option value="">جارٍ تحميل الأقسام...</option>
               </select>
             </div>
           </div>
@@ -184,6 +175,12 @@
           <span>المقالات الحية بالمنظومة</span>
           <span id="news-count-badge" class="text-xs text-emerald-400 font-bold"></span>
         </h4>
+        <label class="flex flex-col sm:flex-row sm:items-center gap-2 text-xs font-bold text-gray-300">
+          <span>تصفية المقالات حسب البطولة / القسم</span>
+          <select id="news-filter-category" class="px-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500">
+            <option value="all">كل البطولات والأقسام</option>
+          </select>
+        </label>
         <div id="admin-news-list" class="space-y-3">
           <!-- Dynamically populated -->
         </div>
@@ -265,11 +262,60 @@
 
   </main>
 
+  <script src="./js/categories-config.js"></script>
   <script>
+    const SZ_CATEGORIES = window.SZ_CATEGORIES;
+    if (!SZ_CATEGORIES) throw new Error('js/categories-config.js must load before admin.html code');
     const STORAGE_KEY = 'sz_sports_data_v5';
     const MANUAL_POSTS_KEY = 'sz_manual_posts';
     const DEFAULT_FALLBACK_IMAGE = './assets/sport-zone-default.svg';
     let SPORTS_DATA = { news: [], ticker: [], matches: [] };
+
+    function escapeAdminHTML(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+      })[character]);
+    }
+
+    function adminCategoryOptions(selectedId = '', includePlaceholder = false) {
+      const placeholder = includePlaceholder ? '<option value="">اختر البطولة أو القسم</option>' : '';
+      return placeholder + SZ_CATEGORIES.articleCategories.map(category =>
+        `<option value="${escapeAdminHTML(category.id)}"${category.id === selectedId ? ' selected' : ''}>${escapeAdminHTML(category.label)}</option>`
+      ).join('');
+    }
+
+    function populateAdminCategoryControls() {
+      const publishCategory = document.getElementById('news-input-category');
+      const filterCategory = document.getElementById('news-filter-category');
+      if (publishCategory) publishCategory.innerHTML = adminCategoryOptions('botola');
+      if (filterCategory) {
+        filterCategory.innerHTML = '<option value="all">كل البطولات والأقسام</option>' + adminCategoryOptions();
+        filterCategory.value = 'all';
+      }
+    }
+
+    function applyArticleCategory(article, category) {
+      const updated = {
+        ...article,
+        category: category.category,
+        categorySlug: category.categorySlug,
+        league: category.league
+      };
+      const sportFields = ['sport', 'sports', 'sportType', 'sportsType', 'sport_type', 'sportCategory', 'sportName', 'type', 'tag', 'tags'];
+      sportFields.forEach(field => {
+        if (!(field in updated)) return;
+        const value = updated[field];
+        if (Array.isArray(value)) {
+          const retained = value.filter(item => !SZ_CATEGORIES.otherSportFor(item));
+          if (retained.length) updated[field] = retained;
+          else delete updated[field];
+        } else if (SZ_CATEGORIES.otherSportFor(value)) {
+          delete updated[field];
+        }
+      });
+      if (category.sport) updated.sport = category.sport;
+      return updated;
+    }
 
     function getAdminData() {
       let data = JSON.parse(JSON.stringify(SPORTS_DATA));
@@ -352,15 +398,20 @@
       // Render News List
       const newsListContainer = document.getElementById('admin-news-list');
       const newsCountBadge = document.getElementById('news-count-badge');
-      if (newsCountBadge) newsCountBadge.textContent = `${data.news.length} خبر`;
+      const selectedCategory = document.getElementById('news-filter-category')?.value || 'all';
+      const visibleNews = selectedCategory === 'all'
+        ? data.news
+        : data.news.filter(item => SZ_CATEGORIES.matchesArticleCategory(item, selectedCategory));
+      if (newsCountBadge) newsCountBadge.textContent = `${visibleNews.length} من ${data.news.length} خبر`;
 
       if (newsListContainer) {
-        if (data.news.length === 0) {
+        if (visibleNews.length === 0) {
           newsListContainer.innerHTML = `<div class="text-center py-6 text-xs text-gray-400">لا توجد أخبار منشورة حالياً</div>`;
         } else {
-          newsListContainer.innerHTML = data.news.map(item => {
+          newsListContainer.innerHTML = visibleNews.map(item => {
             const imgSrc = item.image || item.imageUrl || item.img || DEFAULT_FALLBACK_IMAGE;
             const isSourceArticle = SPORTS_DATA.news.some(sourceItem => String(sourceItem.id) === String(item.id));
+            const category = SZ_CATEGORIES.articleCategoryForItem(item);
 
             return `
               <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-2xl bg-gray-950 border ${item.isManual ? 'border-emerald-500/50 bg-emerald-950/10' : 'border-gray-800'} gap-4">
@@ -378,7 +429,14 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
-                  ${isSourceArticle ? '<span class="text-[10px] text-gray-500">يُدار من ملف الأخبار</span>' : `<button onclick="handleDeleteNews('${item.id}')" class="px-3.5 py-1.5 rounded-xl bg-red-500/10 text-red-400 text-xs font-bold hover:bg-red-500/20 border border-red-500/30 transition-colors">حذف</button>`}
+                  ${isSourceArticle ? '<span class="text-[10px] text-gray-500">يُدار من ملف الأخبار</span>' : `
+                    ${item.isManual ? `<label class="flex items-center gap-2 text-[10px] text-gray-400">القسم
+                      <select data-edit-article-category="${escapeAdminHTML(item.id)}" onchange="handleEditNewsCategory(this.dataset.editArticleCategory, this.value)" class="max-w-40 px-2 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-white">
+                        ${adminCategoryOptions(category?.id || '', true)}
+                      </select>
+                    </label>` : ''}
+                    <button onclick="handleDeleteNews('${escapeAdminHTML(item.id)}')" class="px-3.5 py-1.5 rounded-xl bg-red-500/10 text-red-400 text-xs font-bold hover:bg-red-500/20 border border-red-500/30 transition-colors">حذف</button>
+                  `}
                 </div>
               </div>
             `;
@@ -430,9 +488,11 @@
     function handlePublishNews(event) {
       event.preventDefault();
       const title = document.getElementById('news-input-title').value.trim();
-      const categoryVal = document.getElementById('news-input-category').value.split('|');
-      const category = categoryVal[0];
-      const categorySlug = categoryVal[1] || 'premier';
+      const category = SZ_CATEGORIES.articleCategoryFor(document.getElementById('news-input-category').value);
+      if (!category) {
+        showToast('اختر بطولة أو قسماً صالحاً قبل النشر', 'error');
+        return;
+      }
       const keywords = document.getElementById('news-input-keywords').value.trim();
       const rawImage = document.getElementById('news-input-image').value.trim();
       const image = rawImage || DEFAULT_FALLBACK_IMAGE;
@@ -446,9 +506,10 @@
         id: 'manual-' + Date.now(),
         isManual: true,
         title: title,
-        category: category,
-        categorySlug: categorySlug,
-        league: categorySlug,
+        category: category.category,
+        categorySlug: category.categorySlug,
+        league: category.league,
+        ...(category.sport ? { sport: category.sport } : {}),
         keywords: keywords,
         image: image,
         imageUrl: image,
@@ -501,6 +562,38 @@
 
       showToast("تم نشر الخبر بنجاح! سيظهر فورياً في الصفحة الرئيسية كـ Hero/أخبار عاجلة.");
       document.getElementById('form-publish-news').reset();
+      renderAdminDashboard();
+    }
+
+    function handleEditNewsCategory(articleId, categoryId) {
+      const category = SZ_CATEGORIES.articleCategoryFor(categoryId);
+      if (!category) {
+        showToast('تعذر تحديد البطولة أو القسم', 'error');
+        renderAdminDashboard();
+        return;
+      }
+      let manualPosts = [];
+      try {
+        const saved = localStorage.getItem(MANUAL_POSTS_KEY);
+        if (saved) manualPosts = JSON.parse(saved);
+      } catch (e) {}
+      if (!Array.isArray(manualPosts)) manualPosts = [];
+      const articleIndex = manualPosts.findIndex(item => String(item.id) === String(articleId));
+      if (articleIndex < 0) {
+        showToast('لا يمكن تعديل هذا المقال من لوحة التحكم', 'error');
+        renderAdminDashboard();
+        return;
+      }
+      manualPosts[articleIndex] = applyArticleCategory(manualPosts[articleIndex], category);
+      localStorage.setItem(MANUAL_POSTS_KEY, JSON.stringify(manualPosts));
+      const data = getAdminData();
+      const savedArticle = data.news.find(item => String(item.id) === String(articleId));
+      if (savedArticle) Object.assign(savedArticle, manualPosts[articleIndex]);
+      saveAdminData(data);
+      try {
+        window.dispatchEvent(new Event('storage'));
+      } catch (e) {}
+      showToast('تم تحديث قسم المقال بنجاح');
       renderAdminDashboard();
     }
 
@@ -609,9 +702,12 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      fetch('./data/sports-data.json')
+      populateAdminCategoryControls();
+      const newsFilter = document.getElementById('news-filter-category');
+      if (newsFilter) newsFilter.addEventListener('change', renderAdminDashboard);
+      fetch('/data/sportsData.json')
         .then(response => {
-          if (!response.ok) throw new Error(`Unable to load sports-data.json (${response.status})`);
+          if (!response.ok) throw new Error(`Unable to load sportsData.json (${response.status})`);
           return response.json();
         })
         .then(data => {
