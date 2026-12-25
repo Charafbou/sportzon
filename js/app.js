@@ -20,7 +20,16 @@
     bundesliga: 'الدوري الألماني', arab: 'الكرة العربية'
   };
   const NEWS_ONLY_LEAGUES = ['botola', 'international', 'arab'];
-  const state = { activeLeague: 'all', selectedDateFilter: 'today', searchQuery: '', activeSingleArticleId: null };
+  const OTHER_SPORTS = {
+    volleyball: ['كرة الطائرة', 'الكرة الطائرة', 'كرة طائرة', 'الطائرة', 'volleyball'],
+    handball: ['كرة اليد', 'الكرة اليد', 'handball'],
+    basketball: ['كرة السلة', 'الكرة السلة', 'السلة', 'basketball'],
+    futsal: ['كرة القدم داخل القاعة', 'كرة الصالات', 'داخل القاعة', 'futsal', 'indoor football', 'indoor soccer'],
+    boxing: ['الملاكمة', 'ملاكمة', 'boxing'],
+    athletics: ['ألعاب القوى', 'العاب القوى', 'athletics', 'track and field']
+  };
+  const SPORT_METADATA_FIELDS = ['sport', 'sports', 'sportType', 'sportsType', 'sport_type', 'sportCategory', 'sportName', 'type', 'category', 'categorySlug', 'tag', 'tags'];
+  const state = { primarySection: 'football', activeOtherSport: 'volleyball', activeLeague: 'all', selectedDateFilter: 'today', searchQuery: '', activeSingleArticleId: null };
   let matches = [];
   const standings = {};
   const standingsLoading = new Set();
@@ -95,6 +104,43 @@
     if (code === 'BL1') return 'bundesliga';
     if (code === 'FL1') return 'ligue1';
     return code;
+  }
+
+  function normalizeSportLabel(value) {
+    return String(value || '')
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/ـ/g, '')
+      .replace(/[إأآٱ]/g, 'ا')
+      .trim();
+  }
+
+  function metadataValues(value) {
+    if (Array.isArray(value)) return value.flatMap(metadataValues);
+    return typeof value === 'string' ? [value] : [];
+  }
+
+  function explicitOtherSport(item) {
+    const metadata = SPORT_METADATA_FIELDS.flatMap(field => metadataValues(item[field]));
+    const isFutsalLabel = value => ['كرة القدم داخل القاعة', 'كرة الصالات', 'داخل القاعة', 'futsal', 'indoor football', 'indoor soccer']
+      .some(alias => normalizeSportLabel(value).includes(normalizeSportLabel(alias)));
+    if (metadata.some(value => /mercato|ميركاتو/i.test(value)) ||
+      metadata.some(value => /football|soccer|كرة القدم/i.test(value) && !isFutsalLabel(value))) return null;
+    if (/\/articles\/(?:champions-league-analysis|mercato-economics|tactics-modern-football)\.html(?:[?#]|$)/i.test(item.sourceUrl || '')) return null;
+    for (const [sport, aliases] of Object.entries(OTHER_SPORTS)) {
+      if (metadata.some(value => {
+        const normalized = normalizeSportLabel(value);
+        return aliases.some(alias => normalized.includes(normalizeSportLabel(alias)));
+      })) return sport;
+    }
+    return null;
+  }
+
+  function isMoroccoNews(item) {
+    const text = [item.title, item.summary, item.keywords, item.category, item.categorySlug, item.tags, item.content]
+      .flatMap(metadataValues)
+      .join(' ');
+    return /المغرب|مغربي|المغربي|المغربية|مغاربة|morocco|moroccan/i.test(text);
   }
 
   function cachedFetch(key, url) {
@@ -210,7 +256,14 @@
 
   function filteredNews() {
     let list = getNews();
-    if (state.activeLeague !== 'all') list = list.filter(item => item.league === state.activeLeague || item.categorySlug === state.activeLeague || (item.category || '').includes(state.activeLeague));
+    if (state.primarySection === 'otherSports') {
+      list = list.filter(item => explicitOtherSport(item) === state.activeOtherSport);
+    } else if (state.primarySection === 'morocco') {
+      list = list.filter(isMoroccoNews);
+    } else {
+      list = list.filter(item => !explicitOtherSport(item));
+      if (state.activeLeague !== 'all') list = list.filter(item => item.league === state.activeLeague || item.categorySlug === state.activeLeague || (item.category || '').includes(state.activeLeague));
+    }
     if (state.searchQuery) list = list.filter(item => `${item.title || ''} ${item.summary || ''} ${item.category || ''} ${item.keywords || ''}`.toLowerCase().includes(state.searchQuery));
     return list;
   }
@@ -302,12 +355,15 @@
     const grid = document.getElementById('newsGridContainer');
     const trending = document.getElementById('trendingNewsWidget');
     const breakingHeadline = document.getElementById('breakingNewsHeadline');
-    const latestPost = getNews()[0];
+    const latestPost = news[0];
     if (breakingHeadline) {
       breakingHeadline.textContent = latestPost?.title || 'تغطية متواصلة لأبرز أخبار ونتائج الرياضة';
       breakingHeadline.onclick = latestPost ? () => window.handleReadArticle(latestPost.id, latestPost.sourceUrl || null) : null;
     }
-    if (heroContainer) heroContainer.innerHTML = hero ? `<article class="relative rounded-3xl overflow-hidden border border-gray-700/80 shadow-2xl bg-gray-950 group cursor-pointer" onclick="${articleClick(hero)}"><div class="relative h-80 sm:h-96"><img src="${escapeHTML(hero.image)}" alt="${escapeHTML(hero.title)}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"><div class="absolute inset-0 bg-gradient-to-t from-[#0d151f] via-[#0d151f]/60 to-transparent"></div></div><div class="absolute bottom-0 inset-x-0 p-6 sm:p-8 space-y-3"><span class="px-3 py-1 bg-sky-500 text-gray-950 text-xs font-black rounded-xl">${escapeHTML(hero.category || 'أخبار رياضية')}</span><h2 class="text-xl sm:text-3xl font-black text-white">${escapeHTML(hero.title)}</h2><p class="text-sm text-gray-300 line-clamp-2">${escapeHTML(hero.summary)}</p><span class="inline-block px-5 py-2 rounded-xl bg-sky-500 text-gray-950 font-black text-xs">اقرأ الخبر كاملاً ←</span></div></article>` : '<div class="rounded-2xl bg-[#1b2a3a] p-8 text-center text-sm text-gray-300">لا توجد أخبار مطابقة.</div>';
+    const emptyMessage = state.primarySection === 'otherSports'
+      ? 'لا توجد مقالات منشورة في هذا الفرع حالياً'
+      : 'لا توجد أخبار مطابقة.';
+    if (heroContainer) heroContainer.innerHTML = hero ? `<article class="relative rounded-3xl overflow-hidden border border-gray-700/80 shadow-2xl bg-gray-950 group cursor-pointer" onclick="${articleClick(hero)}"><div class="relative h-80 sm:h-96"><img src="${escapeHTML(hero.image)}" alt="${escapeHTML(hero.title)}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"><div class="absolute inset-0 bg-gradient-to-t from-[#0d151f] via-[#0d151f]/60 to-transparent"></div></div><div class="absolute bottom-0 inset-x-0 p-6 sm:p-8 space-y-3"><span class="px-3 py-1 bg-sky-500 text-gray-950 text-xs font-black rounded-xl">${escapeHTML(hero.category || 'أخبار رياضية')}</span><h2 class="text-xl sm:text-3xl font-black text-white">${escapeHTML(hero.title)}</h2><p class="text-sm text-gray-300 line-clamp-2">${escapeHTML(hero.summary)}</p><span class="inline-block px-5 py-2 rounded-xl bg-sky-500 text-gray-950 font-black text-xs">اقرأ الخبر كاملاً ←</span></div></article>` : `<div class="rounded-2xl bg-[#1b2a3a] p-8 text-center text-sm text-gray-300" role="status">${emptyMessage}</div>`;
     if (grid) grid.innerHTML = news.filter(item => item !== hero).map(item => `<article onclick="${articleClick(item)}" class="bg-[#1b2a3a] border border-gray-700/60 rounded-2xl overflow-hidden group cursor-pointer"><div class="h-48 overflow-hidden"><img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"></div><div class="p-4 space-y-3"><span class="text-[10px] text-sky-400 font-bold">${escapeHTML(item.category || 'أخبار رياضية')}</span><h3 class="text-sm font-bold text-white line-clamp-2">${escapeHTML(item.title)}</h3><p class="text-xs text-gray-300 line-clamp-2">${escapeHTML(item.summary)}</p><span class="text-[10px] text-gray-400">${escapeHTML(item.date || '')}</span></div></article>`).join('');
     if (trending) trending.innerHTML = news.slice(0, 4).map((item, index) => `<button type="button" onclick="${articleClick(item)}" class="w-full text-right flex items-start gap-3"><span class="text-lg font-black text-sky-400">0${index + 1}</span><span class="text-xs font-bold text-gray-200">${escapeHTML(item.title)}</span></button>`).join('') || '<p class="text-xs text-gray-400">لا توجد أخبار حالياً.</p>';
     const notice = document.getElementById('searchNoticeBar');
@@ -341,7 +397,36 @@
   function render() {
     renderArticle();
     if (state.activeSingleArticleId) return;
-    const newsOnly = NEWS_ONLY_LEAGUES.includes(state.activeLeague);
+    const newsOnly = state.primarySection !== 'football' || NEWS_ONLY_LEAGUES.includes(state.activeLeague);
+    const leagueNav = document.querySelector('.sz-league-nav');
+    const otherSportsNav = document.getElementById('otherSportsNav');
+    const sectionHeading = document.getElementById('primarySectionHeading');
+    const sectionTitle = document.getElementById('primarySectionHeadingTitle');
+    const sectionDescription = document.getElementById('primarySectionHeadingDescription');
+    const layout = document.getElementById('homeNewsLayout');
+    const videos = document.getElementById('videos');
+    const sectionCopy = {
+      morocco: ['المنتخب المغربي', 'أخبار المنتخب الوطني والمحترفين المغاربة من المقالات المنشورة.'],
+      otherSports: ['رياضات أخرى', 'اختر فرعاً لعرض المقالات المصنفة صراحةً ضمنه.']
+    }[state.primarySection];
+    if (leagueNav) leagueNav.classList.toggle('hidden', state.primarySection !== 'football');
+    if (otherSportsNav) {
+      otherSportsNav.hidden = state.primarySection !== 'otherSports';
+      otherSportsNav.classList.toggle('hidden', state.primarySection !== 'otherSports');
+      otherSportsNav.querySelectorAll('[data-other-sport]').forEach(button => {
+        const active = button.dataset.otherSport === state.activeOtherSport;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+    if (sectionHeading) {
+      sectionHeading.hidden = !sectionCopy;
+      sectionHeading.classList.toggle('hidden', !sectionCopy);
+    }
+    if (sectionTitle) sectionTitle.textContent = sectionCopy ? sectionCopy[0] : '';
+    if (sectionDescription) sectionDescription.textContent = sectionCopy ? sectionCopy[1] : '';
+    if (layout) layout.classList.toggle('is-primary-section-focused', state.primarySection !== 'football');
+    if (videos) videos.classList.toggle('hidden', state.primarySection !== 'football');
     ['tickerMatchesSection', 'matchScheduleWidget'].forEach(id => {
       const element = document.getElementById(id);
       if (element) element.classList.toggle('hidden', newsOnly);
@@ -378,6 +463,7 @@
   function switchLeague(code) {
     code = normalizeLeagueFilter(code);
     if (!code || !Object.prototype.hasOwnProperty.call(LEAGUE_NAMES, code)) return;
+    state.primarySection = 'football';
     state.activeLeague = code;
     state.activeSingleArticleId = null;
     document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => {
@@ -400,6 +486,45 @@
       loadStandings(apiLeague);
       loadMatches(apiLeague);
     }
+  }
+
+  function switchPrimarySection(section) {
+    if (!['football', 'morocco', 'otherSports'].includes(section)) return;
+    state.primarySection = section;
+    state.activeLeague = 'all';
+    state.searchQuery = '';
+    state.activeSingleArticleId = null;
+    const search = document.getElementById('searchInput');
+    if (search) search.value = '';
+    document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => {
+      const active = button.dataset.league === 'all';
+      button.classList.toggle('active', active);
+      button.classList.toggle('bg-sky-500', active);
+      button.classList.toggle('text-gray-950', active);
+      button.classList.toggle('shadow-md', active);
+      button.classList.toggle('bg-[#1b2a3a]', !active);
+      button.classList.toggle('text-gray-300', !active);
+    });
+    const categorySelect = document.getElementById('categoryFilterSelect');
+    if (categorySelect) categorySelect.value = 'all';
+    document.querySelectorAll('#quickCategoryTiles [data-filter-league]').forEach(button => {
+      button.classList.toggle('is-active', button.dataset.filterLeague === 'all');
+    });
+    document.querySelectorAll('.sz-primary-nav [data-primary-section]').forEach(link => {
+      const active = link.dataset.primarySection === section;
+      link.setAttribute('aria-current', active ? 'page' : 'false');
+    });
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchOtherSport(sport) {
+    if (!Object.prototype.hasOwnProperty.call(OTHER_SPORTS, sport)) return;
+    state.primarySection = 'otherSports';
+    state.activeOtherSport = sport;
+    state.activeLeague = 'all';
+    state.activeSingleArticleId = null;
+    render();
   }
 
   function switchDate(code) {
@@ -465,7 +590,7 @@
     modal.style.display = 'flex';
   };
   window.closeMatchModal = () => { const modal = document.getElementById('match-details-modal'); if (modal) modal.remove(); };
-  window.szAppController = { state, render, switchLeague, switchDateTab: switchDate, openSingleArticleView: openArticle };
+  window.szAppController = { state, render, switchLeague, switchPrimarySection, switchOtherSport, switchDateTab: switchDate, openSingleArticleView: openArticle };
 
   function init() {
     if (document.body.dataset.page === 'standings') {
@@ -474,6 +599,11 @@
       if (ENABLE_LIVE_API) standingsLoading.add('PL');
     }
     document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
+    document.querySelectorAll('.sz-primary-nav [data-primary-section]').forEach(link => link.addEventListener('click', event => {
+      event.preventDefault();
+      switchPrimarySection(link.dataset.primarySection);
+    }));
+    document.querySelectorAll('#otherSportsNav [data-other-sport]').forEach(button => button.addEventListener('click', () => switchOtherSport(button.dataset.otherSport)));
     document.querySelectorAll('.mini-leagues [data-league]').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
     const categorySelect = document.getElementById('categoryFilterSelect');
     if (categorySelect) categorySelect.addEventListener('change', () => switchLeague(categorySelect.value));
