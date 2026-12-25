@@ -171,6 +171,72 @@ body.sz-home > header {
   background: var(--sz-red);
 }
 
+.sz-other-sports-nav {
+  width: 100%;
+  background: #fff;
+  border-bottom: 1px solid var(--sz-line);
+}
+
+.sz-other-sports-nav-inner {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 0.65rem 1rem;
+  overflow-x: auto;
+}
+
+.sz-other-sports-nav button {
+  flex: 0 0 auto;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--sz-line);
+  border-radius: 999px;
+  background: #f5f7fa;
+  color: var(--sz-navy);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sz-other-sports-nav button.is-active {
+  border-color: var(--sz-red);
+  background: var(--sz-red);
+  color: #fff;
+}
+
+.primary-section-heading {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--sz-line);
+  border-inline-start: 4px solid var(--sz-red);
+  background: #fff;
+}
+
+.primary-section-heading h2 {
+  margin: 0;
+  color: var(--sz-navy);
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.primary-section-heading p {
+  margin: 0.35rem 0 0;
+  color: var(--sz-muted);
+  font-size: 0.9rem;
+}
+
+.sz-home-layout.is-primary-section-focused {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sz-home-layout.is-primary-section-focused > .sz-news-column {
+  grid-column: 1 / -1;
+}
+
+.sz-home-layout.is-primary-section-focused > #matchCenterSection {
+  display: none;
+}
+
 body.sz-home .sz-league-nav {
   position: relative !important;
   top: auto !important;

@@ -127,14 +127,25 @@
 
   <nav class="sz-primary-nav" aria-label="التنقل الرئيسي">
     <div class="sz-primary-nav-inner">
-      <a href="./index.html" aria-current="page">الرئيسية</a>
-      <a href="#heroArticleContainer">كرة القدم</a>
+      <a href="./index.html">الرئيسية</a>
+      <a href="#primarySectionHeading" data-primary-section="football" aria-current="page">كرة القدم</a>
       <a href="#quickCategoryTiles">البطولات</a>
-      <a href="#quickCategoryTiles">المنتخب المغربي</a>
-      <a href="#videos">رياضات أخرى</a>
+      <a href="#primarySectionHeading" data-primary-section="morocco">المنتخب المغربي</a>
+      <a href="#primarySectionHeading" data-primary-section="otherSports">رياضات أخرى</a>
       <a href="./news.html">مقالات</a>
       <a href="./about.html">من نحن</a>
       <a href="./contact.html">اتصل بنا</a>
+    </div>
+  </nav>
+
+  <nav id="otherSportsNav" class="sz-other-sports-nav hidden" aria-label="تصفية رياضات أخرى" hidden>
+    <div class="sz-other-sports-nav-inner">
+      <button type="button" data-other-sport="volleyball" aria-pressed="true">كرة الطائرة</button>
+      <button type="button" data-other-sport="handball" aria-pressed="false">كرة اليد</button>
+      <button type="button" data-other-sport="basketball" aria-pressed="false">السلة</button>
+      <button type="button" data-other-sport="futsal" aria-pressed="false">داخل القاعة</button>
+      <button type="button" data-other-sport="boxing" aria-pressed="false">الملاكمة</button>
+      <button type="button" data-other-sport="athletics" aria-pressed="false">ألعاب القوى</button>
     </div>
   </nav>
 
@@ -213,7 +224,7 @@
 
     <!-- Main Home View -->
     <div id="mainHomeView" class="w-full">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-2 sz-home-layout">
+      <div id="homeNewsLayout" class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-2 sz-home-layout">
         
         <!-- Dedicated Match Center & Standings Sidebar Section -->
         <aside id="matchCenterSection" class="lg:col-span-4 space-y-6">
@@ -310,6 +321,11 @@
             <span id="searchNoticeText"></span>
             <button id="resetSearchBtn" class="px-3 py-1 bg-sky-500 text-gray-950 font-black rounded-lg cursor-pointer">إلغاء البحث ✕</button>
           </div>
+
+          <section id="primarySectionHeading" class="primary-section-heading hidden" aria-live="polite" hidden>
+            <h2 id="primarySectionHeadingTitle"></h2>
+            <p id="primarySectionHeadingDescription"></p>
+          </section>
 
           <!-- Hero Banner Container -->
           <div id="heroArticleContainer">
