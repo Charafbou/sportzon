@@ -179,10 +179,14 @@
             <textarea id="news-input-content" rows="5" required placeholder="اكتب التفاصيل الكاملة للخبر والتحليل الشامل هنا..." class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors"></textarea>
           </div>
 
-          <div class="flex items-center gap-4 py-2">
+          <div class="flex flex-wrap items-center gap-4 py-2">
             <label class="flex items-center gap-2 text-xs font-bold text-gray-300 cursor-pointer">
               <input type="checkbox" id="news-input-is-hero" checked class="w-4 h-4 rounded text-emerald-500 focus:ring-0 bg-gray-950 border-gray-800" />
               <span>تعيين هذا الخبر كـ **الخبر البارز الرئيسي (Hero Section)** في الواجهة</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs font-bold text-gray-300 cursor-pointer">
+              <input type="checkbox" id="news-input-is-breaking" checked class="w-4 h-4 rounded text-red-500 focus:ring-0 bg-gray-950 border-gray-800" />
+              <span>نشر هذا الخبر كخبر عاجل في الشريط</span>
             </label>
           </div>
 
@@ -633,6 +637,7 @@
       const summary = document.getElementById('news-input-summary').value.trim();
       const content = document.getElementById('news-input-content').value.trim();
       const isHero = document.getElementById('news-input-is-hero').checked;
+      const isBreaking = document.getElementById('news-input-is-breaking').checked;
 
       const newArticle = {
         id: 'manual-' + Date.now(),
@@ -655,6 +660,7 @@
         views: Math.floor(Math.random() * 5000) + 1200,
         sourceUrl: sourceUrl,
         isHero: isHero,
+        isBreaking: isBreaking,
         isTrending: true
       };
 
@@ -681,9 +687,11 @@
       data.news.unshift(newArticle);
       
       // إضافة عنوان الخبر تلقائياً للشريط العاجل
-      const tickerText = `🔥 عاجل: ${title}`;
-      if (!data.ticker.includes(tickerText)) {
-        data.ticker.unshift(tickerText);
+      if (isBreaking) {
+        const tickerText = `🔥 عاجل: ${title}`;
+        if (!data.ticker.includes(tickerText)) {
+          data.ticker.unshift(tickerText);
+        }
       }
 
       saveAdminData(data);
@@ -692,7 +700,7 @@
         window.dispatchEvent(new Event('storage'));
       } catch (e) {}
 
-      showToast("تم نشر الخبر بنجاح! سيظهر فورياً في الصفحة الرئيسية كـ Hero/أخبار عاجلة.");
+      showToast("تم نشر الخبر بنجاح! سيظهر فورياً في الصفحة الرئيسية.");
       document.getElementById('form-publish-news').reset();
       renderAdminDashboard();
     }

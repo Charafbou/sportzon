@@ -242,19 +242,11 @@
     const headline = document.getElementById('breakingNewsHeadline');
     if (!headline) return;
 
-    const savedData = readStorage(SPORTS_DATA_STORAGE_KEY, null);
-    const breakingItem = Array.isArray(savedData?.ticker)
-      ? savedData.ticker.find(item => typeof item === 'string' && item.trim())?.trim() || null
-      : null;
     const news = getNews();
-    const latestPost = news[0];
-    const breakingTitle = breakingItem?.replace(/^🔥\s*عاجل:\s*/, '').trim();
-    const breakingArticle = breakingTitle
-      ? news.find(item => item.title === breakingTitle)
-      : null;
-    const article = breakingItem ? breakingArticle : latestPost;
+    const article = news.find(item => item.isBreaking === true) ||
+      news.find(item => item.isManual === true);
 
-    headline.textContent = breakingItem || latestPost?.title || FALLBACK_BREAKING_HEADLINE;
+    headline.textContent = article?.title || FALLBACK_BREAKING_HEADLINE;
     headline.onclick = article
       ? () => window.handleReadArticle(article.id, article.sourceUrl || null)
       : null;
