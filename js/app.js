@@ -3,378 +3,648 @@
   'use strict';
 
   const SZ_CATEGORIES = window.SZ_CATEGORIES;
-  if (!SZ_CATEGORIES) {
-    throw new Error('js/categories-config.js must load before js/app.js');
-  }
-
+  if (!SZ_CATEGORIES) throw new Error('js/categories-config.js must load before js/app.js');
   const CACHE_TTL_MS = 10 * 60 * 1000;
   const pendingRequests = new Map();
-
-  const API_LEAGUES = [
-    ...new Set(
-      SZ_CATEGORIES.competitions
-        .map((item) => item.apiCode)
-        .filter(Boolean)
-    )
-  ];
-
-  const API_LEAGUE_FOR_FILTER = Object.fromEntries(
-    SZ_CATEGORIES.competitions
-      .filter((item) => item.apiCode && item.apiCode !== item.id)
-      .map((item) => [item.id, item.apiCode])
-  );
-
+  const API_LEAGUES = [...new Set(SZ_CATEGORIES.competitions.map(item => item.apiCode).filter(Boolean))];
+  const API_LEAGUE_FOR_FILTER = Object.fromEntries(SZ_CATEGORIES.competitions
+    .filter(item => item.apiCode && item.apiCode !== item.id)
+    .map(item => [item.id, item.apiCode]));
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
   const FALLBACK_IMAGE = './assets/sport-zone-default.svg';
-  const FALLBACK_CREST = './assets/sport-zone-default.svg';
+  const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
   const FALLBACK_BREAKING_HEADLINE = 'تغطية متواصلة لأبرز أخبار ونتائج الرياضة';
-
   const SPORTS_DATA_STORAGE_KEY = 'sz_sports_data_v5';
   const MANUAL_POSTS_STORAGE_KEY = 'sz_manual_posts';
-
   const LEAGUE_NAMES = {
     all: SZ_CATEGORIES.all.label,
-    ...Object.fromEntries(
-      SZ_CATEGORIES.competitions.map((item) => [
-        item.id,
-        `${item.label}${item.icon ? ` ${item.icon}` : ''}`
-      ])
-    )
+    ...Object.fromEntries(SZ_CATEGORIES.competitions.map(item => [item.id, `${item.label}${item.icon ? ` ${item.icon}` : ''}`]))
   };
+  const NEWS_ONLY_LEAGUES = SZ_CATEGORIES.competitions.filter(item => item.newsOnly).map(item => item.id);
+  const SPORT_METADATA_FIELDS = ['sport', 'sports', 'sportType', 'sportsType', 'sport_type', 'sportCategory', 'sportName', 'type', 'category', 'categorySlug', 'tag', 'tags'];
+  const state = { primarySection: 'football', activeOtherSport: 'volleyball', activeLeague: 'all', selectedDateFilter: 'today', searchQuery: '', activeSingleArticleId: null };
+  let matches = [];
+  const standings = {};
+  const standingsLoading = new Set();
+  let sourceNews = [];
+  let newsLoading = true;
 
-  function isBreakingArticle(item) {
-    if (!item || typeof item !== 'object') return false;
-    return item.isBreaking === true || item.breaking === true || item.urgent === true;
+  function escapeHTML(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[char]);
   }
 
-  function extractArticlesFromValue(parsed) {
-    if (Array.isArray(parsed)) return parsed;
-    if (parsed && Array.isArray(parsed.articles)) return parsed.articles;
-    if (parsed && Array.isArray(parsed.posts)) return parsed.posts;
-    return [];
+  function safeReadJSON(raw, fallback) {
+    try { return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
   }
 
-  function readLocalArticles() {
-    const combined = [];
-    for (const key of [SPORTS_DATA_STORAGE_KEY, MANUAL_POSTS_STORAGE_KEY]) {
-      try {
-        const raw = localStorage.getItem(key);
-        if (!raw) continue;
-        combined.push(...extractArticlesFromValue(JSON.parse(raw)));
-      } catch (_) {}
-    }
-    return combined;
+  function readStorage(key, fallback) {
+    try { return safeReadJSON(localStorage.getItem(key), fallback); } catch (_) { return fallback; }
   }
 
-  function renderBreakingTicker(fallbackArticles = []) {
-    const strip = document.querySelector('#breakingNewsStrip, .sz-breaking-strip');
-    const headlineEl = document.querySelector('#breakingNewsHeadline');
-    if (!headlineEl) return;
+  function normalizeArticles(payload) {
+    const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+    let collection = payload;
 
-    const allCandidates = [
-      ...readLocalArticles(),
-      ...(Array.isArray(fallbackArticles) ? fallbackArticles : [])
-    ];
-    const breakingItem = allCandidates.find(isBreakingArticle) || null;
-
-    if (breakingItem && breakingItem.title) {
-      headlineEl.textContent = String(breakingItem.title).trim();
-      const targetUrl = breakingItem.url || breakingItem.link;
-      if (targetUrl) headlineEl.setAttribute('href', targetUrl);
-      if (strip) {
-        strip.hidden = false;
-        strip.style.display = '';
-      }
-      return;
+    if (isRecord(payload)) {
+      const wrapped = ['articles', 'posts', 'news']
+        .map(key => payload[key])
+        .find(value => Array.isArray(value) || isRecord(value));
+      if (wrapped !== undefined) collection = wrapped;
+      else if (typeof payload.title === 'string') collection = [payload];
     }
 
-    headlineEl.textContent = '';
-    if (strip) {
-      strip.hidden = true;
-      strip.style.display = 'none';
-    }
+    if (Array.isArray(collection)) return collection;
+    if (!isRecord(collection)) return null;
+    return Object.entries(collection).map(([id, article]) => {
+      if (!isRecord(article)) return article;
+      const articleId = article.id == null || String(article.id).trim() === '' ? id : article.id;
+      return { ...article, id: String(articleId).trim() };
+    });
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  function validArticles(payload) {
+    const articles = normalizeArticles(payload);
+    if (!articles) return null;
+    return articles
+      .filter(article =>
+        article && typeof article === 'object' && !Array.isArray(article) &&
+        article.id != null && String(article.id).trim() &&
+        typeof article.title === 'string' && article.title.trim()
+      )
+      .map(article => ({
+        ...article,
+        id: String(article.id).trim(),
+        title: article.title.trim(),
+        summary: normalizeArticleText(article.summary),
+        content: normalizeArticleText(article.content)
+      }));
   }
 
-  function safeUrl(url, fallback = '#') {
-    if (!url || typeof url !== 'string') return fallback;
-    const trimmed = url.trim();
-    if (trimmed.startsWith('./') || trimmed.startsWith('/') || trimmed.startsWith('#')) {
-      return trimmed;
+  function normalizeArticleText(value) {
+    return typeof value === 'string' ? value.replace(/\\r\\n|\\n|\\r/g, '\n') : value;
+  }
+
+  function storedArticles(key) {
+    return validArticles(readStorage(key, null)) || [];
+  }
+
+  function apiLeagueForFilter(code) {
+    return API_LEAGUE_FOR_FILTER[code] || SZ_CATEGORIES.apiLeagueForFilter(code);
+  }
+
+  function normalizeLeagueFilter(code) {
+    if (code === 'all') return code;
+    return SZ_CATEGORIES.normalizeCompetition(code) || code;
+  }
+
+  function metadataValues(value) {
+    if (Array.isArray(value)) return value.flatMap(metadataValues);
+    return typeof value === 'string' ? [value] : [];
+  }
+
+  function explicitOtherSport(item) {
+    const metadata = SPORT_METADATA_FIELDS.flatMap(field => metadataValues(item[field]));
+    const isFutsalLabel = value => SZ_CATEGORIES.otherSportFor(value) === 'futsal';
+    if (metadata.some(value => /mercato|ميركاتو/i.test(value)) ||
+      metadata.some(value => /football|soccer|كرة القدم/i.test(value) && !isFutsalLabel(value))) return null;
+    if (/\/articles\/(?:champions-league-analysis|mercato-economics|tactics-modern-football)\.html(?:[?#]|$)/i.test(item.sourceUrl || '')) return null;
+    for (const sport of SZ_CATEGORIES.otherSports) {
+      if (metadata.some(value => SZ_CATEGORIES.otherSportFor(value) === sport.id)) return sport.id;
     }
+    return null;
+  }
+
+  function isMoroccoNews(item) {
+    const text = [item.title, item.summary, item.keywords, item.category, item.categorySlug, item.tags, item.content]
+      .flatMap(metadataValues)
+      .join(' ');
+    return /المغرب|مغربي|المغربي|المغربية|مغاربة|morocco|moroccan/i.test(text);
+  }
+
+  function cachedFetch(key, url) {
+    let cached = null;
     try {
-      const parsed = new URL(trimmed, location.origin);
-      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-        return parsed.href;
+      const saved = safeReadJSON(localStorage.getItem(key), null);
+      if (saved && saved.data !== undefined && Number.isFinite(saved.timestamp)) {
+        cached = saved;
+        if (Date.now() - saved.timestamp < CACHE_TTL_MS) return Promise.resolve(saved.data);
       }
     } catch (_) {}
-    return fallback;
-  }
 
-  function normalizeImageUrl(article) {
-    const raw = article?.image || article?.img || article?.cover || article?.thumbnail || '';
-    return safeUrl(raw, FALLBACK_IMAGE);
-  }
-
-  function normalizeArticleUrl(article) {
-    const raw =
-      article?.url ||
-      article?.link ||
-      (article?.id != null && article.id !== ''
-        ? `./article.html?id=${encodeURIComponent(article.id)}`
-        : '#');
-    return safeUrl(raw, '#');
-  }
-
-  function getArticleKey(article) {
-    if (article?.id != null && article.id !== '') return `id:${String(article.id)}`;
-    return `title:${String(article?.title || '').trim().toLowerCase()}`;
-  }
-
-  function getArticleTimestamp(article) {
-    const raw = article?.updatedAt || article?.publishedAt || article?.date || article?.createdAt || 0;
-    const ts = typeof raw === 'number' ? raw : Date.parse(raw);
-    return Number.isFinite(ts) ? ts : 0;
-  }
-
-  function mergeArticles(localList, remoteList) {
-    const map = new Map();
-    for (const item of remoteList) {
-      if (!item || typeof item !== 'object' || !item.title) continue;
-      map.set(getArticleKey(item), item);
-    }
-    for (const item of localList) {
-      if (!item || typeof item !== 'object' || !item.title) continue;
-      const key = getArticleKey(item);
-      const prev = map.get(key) || {};
-      map.set(key, { ...prev, ...item });
-    }
-    return [...map.values()].sort((a, b) => getArticleTimestamp(b) - getArticleTimestamp(a));
-  }
-
-  async function fetchJsonWithCache(url, cacheKey) {
-    if (pendingRequests.has(url)) return pendingRequests.get(url);
-
-    if (cacheKey) {
-      try {
-        const cachedRaw = sessionStorage.getItem(cacheKey);
-        if (cachedRaw) {
-          const cached = JSON.parse(cachedRaw);
-          if (cached && Date.now() - cached.savedAt < CACHE_TTL_MS) {
-            return cached.data;
-          }
-        }
-      } catch (_) {}
-    }
-
-    const request = fetch(url, { cache: 'no-cache' })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-        return res.json();
-      })
-      .then((data) => {
-        if (cacheKey) {
-          try {
-            sessionStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), data }));
-          } catch (_) {}
-        }
-        return data;
-      })
-      .finally(() => {
-        pendingRequests.delete(url);
-      });
-
-    pendingRequests.set(url, request);
+    if (pendingRequests.has(key)) return pendingRequests.get(key);
+    const request = fetch(url).then(response => {
+      if (!response.ok) throw new Error(`Sports API returned ${response.status}`);
+      return response.json();
+    }).then(data => {
+      try { localStorage.setItem(key, JSON.stringify({ timestamp: Date.now(), data })); } catch (_) {}
+      return data;
+    }).catch(error => {
+      if (cached) return cached.data;
+      throw error;
+    }).finally(() => {
+      pendingRequests.delete(key);
+    });
+    pendingRequests.set(key, request);
     return request;
   }
 
-  async function loadSportsData() {
-    try {
-      const data = await fetchJsonWithCache('./data/sportsData.json', null);
-      return extractArticlesFromValue(data);
-    } catch (err) {
-      console.warn('[SPORT ZONE] تعذر تحميل data/sportsData.json:', err);
-      return [];
+  function utcDate(offsetDays) {
+    const date = new Date(Date.now() + offsetDays * 86400000);
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+    const part = type => parts.find(item => item.type === type).value;
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  }
+
+  function normalizeStandings(payload) {
+    const table = Array.isArray(payload?.table) ? payload.table : (payload?.standings?.find(item => item.type === 'TOTAL')?.table || payload?.standings?.[0]?.table || []);
+    return table.map((row, index) => ({
+      position: Number(row.position) || index + 1,
+      team: { name: row.team?.name || 'فريق', crest: row.team?.crest || FALLBACK_CREST },
+      playedGames: Number(row.playedGames) || 0,
+      points: Number(row.points) || 0,
+      won: Number(row.won) || 0,
+      draw: Number(row.draw) || 0,
+      lost: Number(row.lost) || 0,
+      gf: Number(row.goalsFor) || 0,
+      ga: Number(row.goalsAgainst) || 0,
+      goalDifference: Number.isFinite(Number(row.goalDifference))
+        ? Number(row.goalDifference)
+        : (Number(row.goalsFor) || 0) - (Number(row.goalsAgainst) || 0)
+    })).sort((a, b) => (b.points - a.points) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+  }
+
+  function normalizeMatches(payload, league) {
+    return (Array.isArray(payload?.matches) ? payload.matches : []).map(match => {
+      const kickoff = new Date(match.utcDate);
+      const dateString = Number.isNaN(kickoff.getTime()) ? '' : new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(kickoff);
+      const dateCategory = dateString === utcDate(0) ? 'today' : dateString === utcDate(-1) ? 'yesterday' : dateString === utcDate(1) ? 'tomorrow' : '';
+      const live = ['IN_PLAY', 'LIVE', 'PAUSED'].includes(match.status);
+      const finished = match.status === 'FINISHED';
+      const homeScore = match.score?.fullTime?.home ?? match.score?.regularTime?.home ?? match.score?.halfTime?.home;
+      const awayScore = match.score?.fullTime?.away ?? match.score?.regularTime?.away ?? match.score?.halfTime?.away;
+      const time = Number.isNaN(kickoff.getTime()) ? 'اليوم GMT' : `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }).format(kickoff)} GMT`;
+      return {
+        id: `api-${match.id}`, league, leagueName: match.competition?.name || LEAGUE_NAMES[league],
+        home: match.homeTeam?.name || 'فريق غير محدد', away: match.awayTeam?.name || 'فريق غير محدد',
+        homeCrest: match.homeTeam?.crest || FALLBACK_CREST, awayCrest: match.awayTeam?.crest || FALLBACK_CREST,
+        scoreDisplay: (live || finished) && homeScore != null && awayScore != null ? `${homeScore} - ${awayScore}` : time,
+        statusText: live ? 'مباشر ⚡' : finished ? 'انتهت 🏁' : time,
+        date: dateString, kickoff: Number.isNaN(kickoff.getTime()) ? '' : kickoff.toISOString(), dateCategory, isLive: live, isFinished: finished
+      };
+    }).sort((a, b) => (a.kickoff || '').localeCompare(b.kickoff || ''));
+  }
+
+  function fetchLeagueMatches(league) {
+    const from = utcDate(-1);
+    const to = utcDate(1);
+    const url = `/api/sports?type=matches&league=${encodeURIComponent(league)}&dateFrom=${from}&dateTo=${to}`;
+    return cachedFetch(`sz_api_matches_${league}_${from}_${to}`, url).then(payload => normalizeMatches(payload, league));
+  }
+
+  function fetchLeagueStandings(league) {
+    const url = `/api/sports?type=standings&league=${encodeURIComponent(league)}`;
+    return cachedFetch(`sz_api_standings_${league}`, url).then(normalizeStandings);
+  }
+
+  function getNews() {
+    const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
+    const posts = [...manualPosts, ...sourceNews];
+    const seen = new Set();
+    const combined = posts.filter(post => {
+      if (!post || !post.id || seen.has(String(post.id))) return false;
+      seen.add(String(post.id));
+      return true;
+    });
+    return combined
+      .map((post, index) => ({
+        ...post,
+        summary: post.summary || post.content || '',
+        image: post.image || post.imageUrl || FALLBACK_IMAGE,
+        originalIndex: index,
+        publishedTimestamp: Date.parse(post.publishedAt || post.createdAt || post.date || '') || null
+      }))
+      .sort((a, b) => {
+        if (a.publishedTimestamp && b.publishedTimestamp) return b.publishedTimestamp - a.publishedTimestamp;
+        if (a.publishedTimestamp) return -1;
+        if (b.publishedTimestamp) return 1;
+        return a.originalIndex - b.originalIndex;
+      })
+      .map(({ originalIndex, publishedTimestamp, ...post }) => post);
+  }
+
+  function renderBreakingHeadline() {
+    const strip = document.getElementById('breakingNewsStrip');
+    if (strip) {
+      strip.hidden = false;
+      strip.classList.remove('hidden');
     }
+
+    const headline = document.getElementById('breakingNewsHeadline');
+    if (!headline) return;
+
+    const news = getNews();
+    const article = news.find(item => item.isBreaking === true) ||
+      news.find(item => item.isManual === true);
+
+    headline.textContent = article?.title || FALLBACK_BREAKING_HEADLINE;
+    headline.onclick = article
+      ? () => window.handleReadArticle(article.id, article.sourceUrl || null)
+      : null;
   }
 
-  async function loadReadOnlyJson(path, cacheKey) {
-    try {
-      return await fetchJsonWithCache(path, cacheKey);
-    } catch (err) {
-      console.warn(`[SPORT ZONE] تعذر تحميل ${path}:`, err);
-      return null;
+  function filteredNews() {
+    let list = getNews();
+    if (state.primarySection === 'otherSports') {
+      list = list.filter(item => explicitOtherSport(item) === state.activeOtherSport);
+    } else if (state.primarySection === 'morocco') {
+      list = list.filter(isMoroccoNews);
+    } else {
+      list = list.filter(item => !explicitOtherSport(item));
+      if (state.activeLeague !== 'all') list = list.filter(item => SZ_CATEGORIES.matchesCompetition(item, state.activeLeague));
     }
+    if (state.searchQuery) list = list.filter(item => `${item.title || ''} ${item.summary || ''} ${item.category || ''} ${item.keywords || ''}`.toLowerCase().includes(state.searchQuery));
+    return list;
   }
 
-  async function fetchLiveProxy(endpoint) {
-    if (!ENABLE_LIVE_API) return null;
-    const mapped = API_LEAGUE_FOR_FILTER[endpoint] || endpoint;
-    const url = `/api/sports?league=${encodeURIComponent(mapped)}`;
-    return loadReadOnlyJson(url, `sz_api_${mapped}`);
+  function filteredMatches() {
+    const selectedDate = state.selectedDateFilter === 'yesterday' ? utcDate(-1) : state.selectedDateFilter === 'tomorrow' ? utcDate(1) : utcDate(0);
+    const selectedLeague = apiLeagueForFilter(state.activeLeague);
+    return matches
+      .filter(match => match.league !== 'botola' && match.date === selectedDate && (state.activeLeague === 'all' || match.league === selectedLeague))
+      .sort((a, b) => (a.kickoff || '').localeCompare(b.kickoff || ''));
   }
 
-  function createArticleCard(article, isLead) {
-    const title = escapeHtml(article.title || 'خبر رياضي');
-    const summary = escapeHtml(article.summary || article.excerpt || article.description || '');
-    const categoryKey = String(article.league || article.category || 'all');
-    const categoryLabel = escapeHtml(LEAGUE_NAMES[categoryKey] || article.category || 'رياضة');
-    const dateText = escapeHtml(article.dateLabel || article.date || '');
-    const imgSrc = escapeHtml(normalizeImageUrl(article));
-    const linkHref = escapeHtml(normalizeArticleUrl(article));
-    const breakingBadge = isBreakingArticle(article)
-      ? '<span class="sz-card-badge sz-badge-breaking">عاجل</span>'
-      : '';
-
-    if (isLead) {
-      return `
-        <article class="sz-lead-card" data-category="${escapeHtml(categoryKey)}">
-          <a href="${linkHref}" class="sz-lead-media">
-            <img
-              src="${imgSrc}"
-              alt="${title}"
-              width="1200"
-              height="675"
-              fetchpriority="high"
-              decoding="sync"
-              onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
-            />
-          </a>
-          <div class="sz-lead-body">
-            <div class="sz-meta-row">
-              ${breakingBadge}
-              <span class="sz-card-badge">${categoryLabel}</span>
-              ${dateText ? `<time class="sz-card-date">${dateText}</time>` : ''}
-            </div>
-            <h2 class="sz-lead-title"><a href="${linkHref}">${title}</a></h2>
-            ${summary ? `<p class="sz-lead-summary">${summary}</p>` : ''}
-          </div>
-        </article>
-      `;
-    }
-
-    return `
-      <article class="sz-news-card" data-category="${escapeHtml(categoryKey)}">
-        <a href="${linkHref}" class="sz-card-media">
-          <img
-            src="${imgSrc}"
-            alt="${title}"
-            width="600"
-            height="338"
-            loading="lazy"
-            decoding="async"
-            onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
-          />
-        </a>
-        <div class="sz-card-body">
-          <div class="sz-meta-row">
-            ${breakingBadge}
-            <span class="sz-card-badge">${categoryLabel}</span>
-            ${dateText ? `<time class="sz-card-date">${dateText}</time>` : ''}
-          </div>
-          <h3 class="sz-card-title"><a href="${linkHref}">${title}</a></h3>
-          ${summary ? `<p class="sz-card-summary">${summary}</p>` : ''}
-        </div>
-      </article>
-    `;
+  function renderMatches() {
+    const list = filteredMatches();
+    const emptyMessage = state.activeLeague === 'botola'
+      ? 'تابع أخبار البطولة برو في قسم الأخبار.'
+      : 'لا توجد مباريات متاحة حالياً';
+    const empty = `<div class="sz-empty-state">${emptyMessage}</div>`;
+    const rows = list.map(match => `
+      <button type="button" class="sz-match-row" data-match-id="${escapeHTML(match.id)}" onclick="window.openMatchModal('${escapeHTML(match.id)}')" aria-label="${escapeHTML(match.home)} ضد ${escapeHTML(match.away)}">
+        <span class="sz-match-header">
+          <span class="sz-match-league">${escapeHTML(match.leagueName || LEAGUE_NAMES[match.league] || match.league)}</span>
+          <span class="sz-match-status">${escapeHTML(match.statusText || 'موعد المباراة')}</span>
+        </span>
+        <span class="sz-match-teams">
+          <span class="sz-match-team">
+            <img src="${escapeHTML(match.homeCrest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            <span>${escapeHTML(match.home)}</span>
+          </span>
+          <strong class="sz-match-score">${escapeHTML(match.scoreDisplay || 'VS')}</strong>
+          <span class="sz-match-team">
+            <img src="${escapeHTML(match.awayCrest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            <span>${escapeHTML(match.away)}</span>
+          </span>
+        </span>
+        <span class="sz-match-footer"><span>${escapeHTML(match.date || '')}</span><span>عرض تفاصيل المباراة</span></span>
+      </button>
+    `).join('');
+    const ticker = document.getElementById('tickerMatchesContainer');
+    const widget = document.getElementById('todayMatchesWidget');
+    if (ticker) ticker.innerHTML = list.length ? list.map(match => `<button type="button" onclick="window.openMatchModal('${escapeHTML(match.id)}')" class="shrink-0 flex items-center gap-2 px-3 py-2 text-xs"><span>${escapeHTML(match.home)}</span><b class="text-sky-400">${escapeHTML(match.scoreDisplay)}</b><span>${escapeHTML(match.away)}</span></button>`).join('') : empty;
+    if (widget) widget.innerHTML = list.length ? rows : empty;
   }
 
-  function renderArticles(articles, filter = 'all') {
-    const leadContainer = document.querySelector('#leadArticle, .sz-lead-container');
-    const gridContainer = document.querySelector('#newsGrid, #articlesGrid, .sz-news-grid');
-
-    const filtered =
-      filter === 'all'
-        ? articles
-        : articles.filter((item) => String(item.league || item.category || 'all') === filter);
-
-    if (!filtered.length) {
-      if (leadContainer) leadContainer.innerHTML = '';
-      if (gridContainer) {
-        gridContainer.innerHTML = '<p class="sz-empty-state">لا توجد مقالات متاحة حالياً في هذا التصنيف.</p>';
-      }
+  function renderStandings() {
+    const container = document.getElementById('standingsTableBody');
+    const title = document.getElementById('currentLeagueStandingsTitle');
+    if (title) title.textContent = LEAGUE_NAMES[state.activeLeague] || LEAGUE_NAMES.all;
+    if (!container) return;
+    if (state.activeLeague === 'all') {
+      container.innerHTML = '<div class="standings-empty">اختر أحد الدوريات لعرض جدول الترتيب.</div>';
       return;
     }
-
-    const [leadArticle, ...restArticles] = filtered;
-
-    if (leadContainer) {
-      leadContainer.innerHTML = createArticleCard(leadArticle, true);
-      if (gridContainer) {
-        gridContainer.innerHTML = restArticles.map((item) => createArticleCard(item, false)).join('');
-      }
+    if (state.activeLeague === 'botola') {
+      container.innerHTML = '<div class="standings-empty">تابع أخبار البطولة برو في قسم الأخبار.</div>';
       return;
     }
+    const league = apiLeagueForFilter(state.activeLeague);
+    if (standingsLoading.has(league)) {
+      container.innerHTML = '<div class="standings-empty" role="status">جارٍ تحميل جدول الترتيب...</div>';
+      return;
+    }
+    const rows = standings[league] || [];
+    const detailed = document.body.dataset.page === 'standings';
+    container.innerHTML = rows.length ? rows.map((row, index) => `
+      <div class="standings-row" role="row">
+        <span class="standings-rank" role="cell">${Number(row.position) || index + 1}</span>
+        ${detailed ? `<span class="standings-crest" role="cell"><img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'"></span>
+        <span class="standings-team-name" role="cell">${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>` : `<span class="standings-team" role="cell">
+          <img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+          <span>${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>
+        </span>`}
+        <span class="standings-played" role="cell">${Number(row.playedGames) || 0}</span>
+        ${detailed ? `<span class="standings-extra" role="cell">${Number(row.won) || 0}</span>
+        <span class="standings-extra" role="cell">${Number(row.draw) || 0}</span>
+        <span class="standings-extra" role="cell">${Number(row.lost) || 0}</span>
+        <span class="standings-extra" role="cell">${Number(row.goalDifference) || 0}</span>` : ''}
+        <span class="standings-points" role="cell">${Number(row.points) || 0}</span>
+      </div>
+    `).join('') : '<div class="standings-empty">لا تتوفر بيانات الترتيب حالياً.</div>';
+  }
 
-    if (gridContainer) {
-      gridContainer.innerHTML = filtered
-        .map((item, idx) => createArticleCard(item, idx === 0))
-        .join('');
+  function articleClick(item) { return `window.handleReadArticle('${escapeHTML(item.id)}', ${item.sourceUrl ? `'${escapeHTML(item.sourceUrl)}'` : 'null'})`; }
+
+  function renderNews() {
+    const news = filteredNews();
+    const hero = news.find(item => item.isHero) || news[0];
+    const heroContainer = document.getElementById('heroArticleContainer');
+    const grid = document.getElementById('newsGridContainer');
+    const trending = document.getElementById('trendingNewsWidget');
+    const emptyMessage = state.primarySection === 'otherSports'
+      ? 'لا توجد مقالات منشورة في هذا الفرع حالياً'
+      : 'لا توجد أخبار مطابقة.';
+    if (heroContainer) heroContainer.innerHTML = hero ? `<article class="relative rounded-3xl overflow-hidden border border-gray-700/80 shadow-2xl bg-gray-950 group cursor-pointer" onclick="${articleClick(hero)}"><div class="relative h-80 sm:h-96"><img src="${escapeHTML(hero.image)}" alt="${escapeHTML(hero.title)}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"><div class="absolute inset-0 bg-gradient-to-t from-[#0d151f] via-[#0d151f]/60 to-transparent"></div></div><div class="absolute bottom-0 inset-x-0 p-6 sm:p-8 space-y-3"><span class="px-3 py-1 bg-sky-500 text-gray-950 text-xs font-black rounded-xl">${escapeHTML(hero.category || 'أخبار رياضية')}</span><h2 class="text-xl sm:text-3xl font-black text-white">${escapeHTML(hero.title)}</h2><p class="text-sm text-gray-300 line-clamp-2">${escapeHTML(hero.summary)}</p><span class="inline-block px-5 py-2 rounded-xl bg-sky-500 text-gray-950 font-black text-xs">اقرأ الخبر كاملاً ←</span></div></article>` : `<div class="rounded-2xl bg-[#1b2a3a] p-8 text-center text-sm text-gray-300" role="status">${emptyMessage}</div>`;
+    if (grid) grid.innerHTML = news.filter(item => item !== hero).map(item => `<article onclick="${articleClick(item)}" class="bg-[#1b2a3a] border border-gray-700/60 rounded-2xl overflow-hidden group cursor-pointer"><div class="h-48 overflow-hidden"><img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"></div><div class="p-4 space-y-3"><span class="text-[10px] text-sky-400 font-bold">${escapeHTML(item.category || 'أخبار رياضية')}</span><h3 class="text-sm font-bold text-white line-clamp-2">${escapeHTML(item.title)}</h3><p class="text-xs text-gray-300 line-clamp-2">${escapeHTML(item.summary)}</p><span class="text-[10px] text-gray-400">${escapeHTML(item.date || '')}</span></div></article>`).join('');
+    if (trending) trending.innerHTML = news.slice(0, 4).map((item, index) => `<button type="button" onclick="${articleClick(item)}" class="w-full text-right flex items-start gap-3"><span class="text-lg font-black text-sky-400">0${index + 1}</span><span class="text-xs font-bold text-gray-200">${escapeHTML(item.title)}</span></button>`).join('') || '<p class="text-xs text-gray-400">لا توجد أخبار حالياً.</p>';
+    const notice = document.getElementById('searchNoticeBar');
+    const noticeText = document.getElementById('searchNoticeText');
+    if (notice && noticeText) {
+      notice.classList.toggle('hidden', !state.searchQuery);
+      noticeText.textContent = state.searchQuery ? `نتائج البحث عن: "${state.searchQuery}" (${news.length} نتيجة)` : '';
     }
   }
 
-  function bindCategoryFilters(getArticles, setActiveFilter) {
-    const buttons = document.querySelectorAll('[data-league-filter], [data-filter]');
-    if (!buttons.length) return;
+  function renderVideos() {
+    const container = document.getElementById('videosContainer');
+    if (!container) return;
+    container.querySelectorAll('img').forEach(image => {
+      image.addEventListener('error', () => { image.src = FALLBACK_IMAGE; }, { once: true });
+    });
+  }
 
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const filter =
-          btn.getAttribute('data-league-filter') || btn.getAttribute('data-filter') || 'all';
-        setActiveFilter(filter);
-        buttons.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        renderArticles(getArticles(), filter);
+  function renderArticle() {
+    const home = document.getElementById('mainHomeView');
+    const articleView = document.getElementById('singleArticleView');
+    if (!home || !articleView) return;
+    if (!state.activeSingleArticleId) { home.style.display = ''; articleView.style.display = 'none'; return; }
+    const article = getNews().find(item => String(item.id) === String(state.activeSingleArticleId));
+    home.style.display = 'none'; articleView.style.display = 'block';
+    articleView.innerHTML = article
+      ? `<article class="max-w-4xl mx-auto space-y-6"><button onclick="window.closeSingleArticleView()" class="rounded-xl bg-sky-500 px-4 py-2 text-xs font-black text-gray-950">← العودة</button><img src="${escapeHTML(article.image)}" alt="" class="w-full max-h-[28rem] rounded-3xl object-cover"><span class="text-sky-400 text-xs font-bold">${escapeHTML(article.category || '')}</span><h1 class="text-3xl font-black">${escapeHTML(article.title)}</h1><p class="text-gray-400 text-xs">${escapeHTML(article.author || '')} • ${escapeHTML(article.date || '')}</p><div class="whitespace-pre-line leading-8 text-gray-200">${escapeHTML(article.content || article.summary)}</div></article>`
+      : newsLoading ? '<p class="py-20 text-center" role="status">جارٍ تحميل المقال...</p>' : '<p class="py-20 text-center">المقال غير موجود.</p>';
+  }
+
+  function render() {
+    renderBreakingHeadline();
+    renderArticle();
+    if (state.activeSingleArticleId) return;
+    const newsOnly = state.primarySection !== 'football' || NEWS_ONLY_LEAGUES.includes(state.activeLeague);
+    const leagueNav = document.querySelector('.sz-league-nav');
+    const otherSportsNav = document.getElementById('otherSportsNav');
+    const tournamentNav = document.getElementById('tournamentNav');
+    const sectionHeading = document.getElementById('primarySectionHeading');
+    const sectionTitle = document.getElementById('primarySectionHeadingTitle');
+    const sectionDescription = document.getElementById('primarySectionHeadingDescription');
+    const layout = document.getElementById('homeNewsLayout');
+    const videos = document.getElementById('videos');
+    const sectionCopy = {
+      competitions: [SZ_CATEGORIES.primarySections.find(item => item.id === 'competitions').label, 'اختر بطولة لعرض المقالات المنشورة ضمنها.'],
+      morocco: [SZ_CATEGORIES.primarySections.find(item => item.id === 'morocco').label, 'أخبار المنتخب الوطني والمحترفين المغاربة من المقالات المنشورة.'],
+      otherSports: [SZ_CATEGORIES.primarySections.find(item => item.id === 'otherSports').label, 'اختر فرعاً لعرض المقالات المصنفة صراحةً ضمنه.']
+    }[state.primarySection];
+    if (leagueNav) leagueNav.classList.toggle('hidden', state.primarySection !== 'football');
+    if (otherSportsNav) {
+      otherSportsNav.hidden = state.primarySection !== 'otherSports';
+      otherSportsNav.classList.toggle('hidden', state.primarySection !== 'otherSports');
+      otherSportsNav.querySelectorAll('[data-other-sport]').forEach(button => {
+        const active = button.dataset.otherSport === state.activeOtherSport;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
       });
+    }
+    if (tournamentNav) {
+      tournamentNav.hidden = state.primarySection !== 'competitions';
+      tournamentNav.classList.toggle('hidden', state.primarySection !== 'competitions');
+      tournamentNav.querySelectorAll('[data-tournament]').forEach(button => {
+        const active = button.dataset.tournament === state.activeLeague;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+    if (sectionHeading) {
+      sectionHeading.hidden = !sectionCopy;
+      sectionHeading.classList.toggle('hidden', !sectionCopy);
+    }
+    if (sectionTitle) sectionTitle.textContent = sectionCopy ? sectionCopy[0] : '';
+    if (sectionDescription) sectionDescription.textContent = sectionCopy ? sectionCopy[1] : '';
+    if (layout) layout.classList.toggle('is-primary-section-focused', ['morocco', 'otherSports'].includes(state.primarySection));
+    if (videos) videos.classList.toggle('hidden', state.primarySection !== 'football');
+    ['tickerMatchesSection', 'matchScheduleWidget'].forEach(id => {
+      const element = document.getElementById(id);
+      if (element) element.classList.toggle('hidden', newsOnly);
+    });
+    const standingsWidget = document.getElementById('standingsWidget');
+    if (standingsWidget) standingsWidget.classList.toggle('hidden', newsOnly || state.activeLeague === 'all');
+    renderMatches();
+    renderStandings();
+    renderNews();
+    renderVideos();
+  }
+
+  function loadStandings(league) {
+    standingsLoading.add(league);
+    renderStandings();
+    fetchLeagueStandings(league).then(rows => {
+      standings[league] = rows;
+    }).catch(error => {
+      console.warn(`Unable to load ${league} standings from /api/sports`, error);
+    }).finally(() => {
+      standingsLoading.delete(league);
+      renderStandings();
     });
   }
 
-  async function init() {
-    let activeFilter = 'all';
-    const remoteArticles = await loadSportsData();
-    let allArticles = mergeArticles(readLocalArticles(), remoteArticles);
+  function loadMatches(league) {
+    if (!ENABLE_LIVE_API) return;
+    fetchLeagueMatches(league).then(data => {
+      matches = matches.filter(match => match.league !== league).concat(data);
+      renderMatches();
+    }).catch(error => console.warn(`Unable to load ${league} matches from /api/sports`, error));
+  }
 
-    renderBreakingTicker(allArticles);
-    renderArticles(allArticles, activeFilter);
-    bindCategoryFilters(
-      () => allArticles,
-      (nextFilter) => {
-        activeFilter = nextFilter;
-      }
-    );
-
-    window.SPORT_ZONE_APP = {
-      FALLBACK_IMAGE,
-      FALLBACK_CREST,
-      FALLBACK_BREAKING_HEADLINE,
-      API_LEAGUES,
-      getBreakingArticles: () => allArticles.filter(isBreakingArticle),
-      refreshBreaking: () => renderBreakingTicker(allArticles),
-      loadMatches: () => loadReadOnlyJson('./data/matchesData.json', 'sz_matches_ro'),
-      loadMercato: () => loadReadOnlyJson('./data/mercato.json', 'sz_mercato_ro'),
-      fetchLiveProxy
-    };
-
-    window.addEventListener('storage', (event) => {
-      if (event.key === SPORTS_DATA_STORAGE_KEY || event.key === MANUAL_POSTS_STORAGE_KEY) {
-        allArticles = mergeArticles(readLocalArticles(), remoteArticles);
-        renderBreakingTicker(allArticles);
-        renderArticles(allArticles, activeFilter);
-      }
+  function syncLeagueControls(code) {
+    document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => {
+      const active = normalizeLeagueFilter(button.dataset.league) === code;
+      button.classList.toggle('active', active);
+      button.classList.toggle('bg-sky-500', active);
+      button.classList.toggle('text-gray-950', active);
+      button.classList.toggle('shadow-md', active);
+      button.classList.toggle('bg-[#1b2a3a]', !active);
+      button.classList.toggle('text-gray-300', !active);
+    });
+    const categorySelect = document.getElementById('categoryFilterSelect');
+    if (categorySelect) categorySelect.value = code;
+    document.querySelectorAll('#quickCategories [data-filter-league]').forEach(button => {
+      button.classList.toggle('is-active', button.dataset.filterLeague === code);
+    });
+    document.querySelectorAll('#tournamentNav [data-tournament]').forEach(button => {
+      const active = button.dataset.tournament === code;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+  function syncPrimaryNav(section) {
+    document.querySelectorAll('.sz-primary-nav [data-primary-section]').forEach(link => {
+      const active = link.dataset.primarySection === section;
+      link.setAttribute('aria-current', active ? 'page' : 'false');
+    });
   }
+
+  function switchLeague(code, section = 'football') {
+    code = normalizeLeagueFilter(code);
+    if (!code || !Object.prototype.hasOwnProperty.call(LEAGUE_NAMES, code)) return;
+    state.primarySection = section === 'competitions' ? 'competitions' : 'football';
+    state.activeLeague = code;
+    state.activeSingleArticleId = null;
+    syncLeagueControls(code);
+    syncPrimaryNav(state.primarySection);
+    render();
+    const apiLeague = apiLeagueForFilter(code);
+    if (state.primarySection === 'football' && ENABLE_LIVE_API && API_LEAGUES.includes(apiLeague)) {
+      loadStandings(apiLeague);
+      loadMatches(apiLeague);
+    }
+  }
+
+  function switchPrimarySection(section) {
+    if (!SZ_CATEGORIES.primarySections.some(item => item.id === section)) return;
+    state.primarySection = section;
+    state.activeLeague = 'all';
+    state.searchQuery = '';
+    state.activeSingleArticleId = null;
+    const search = document.getElementById('searchInput');
+    if (search) search.value = '';
+    syncLeagueControls('all');
+    syncPrimaryNav(section);
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchOtherSport(sport) {
+    if (!SZ_CATEGORIES.otherSports.some(item => item.id === sport)) return;
+    state.primarySection = 'otherSports';
+    state.activeOtherSport = sport;
+    state.activeLeague = 'all';
+    state.activeSingleArticleId = null;
+    syncPrimaryNav('otherSports');
+    render();
+  }
+
+  function switchDate(code) {
+    if (!['yesterday', 'today', 'tomorrow'].includes(code)) return;
+    state.selectedDateFilter = code;
+    document.querySelectorAll('#dateTabsContainer .date-tab-btn').forEach(button => {
+      const active = button.dataset.date === code;
+      button.classList.toggle('active', active);
+      button.classList.toggle('bg-sky-500', active);
+      button.classList.toggle('text-gray-950', active);
+      button.classList.toggle('font-black', active);
+      button.classList.toggle('text-gray-400', !active);
+    });
+    renderMatches();
+  }
+
+  function openArticle(id, updateHistory) {
+    state.activeSingleArticleId = id;
+    if (updateHistory && history.pushState) history.pushState({ articleId: id }, '', `?article=${encodeURIComponent(id)}#article-${encodeURIComponent(id)}`);
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function checkRoute() {
+    const id = new URLSearchParams(location.search).get('article') || (location.hash.startsWith('#article-') ? decodeURIComponent(location.hash.slice(9)) : '');
+    state.activeSingleArticleId = id || null;
+    render();
+  }
+
+  async function fetchArticleSource(url) {
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`Unable to load ${url} (${response.status})`);
+    const articles = validArticles(await response.json());
+    if (!articles) throw new Error(`${url} must contain an article array or object`);
+    return articles;
+  }
+
+  async function loadArticleSource() {
+    try {
+      return await fetchArticleSource('/data/sportsData.json');
+    } catch (error) {
+      const cachedArticles = storedArticles(SPORTS_DATA_STORAGE_KEY);
+      const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
+      if (cachedArticles.length || manualPosts.length) {
+        console.warn('Unable to load published sports news; using localStorage articles.', error);
+        return cachedArticles;
+      }
+      throw error;
+    }
+  }
+
+  window.handleReadArticle = (id, sourceUrl) => {
+    if (sourceUrl && /^(https?:|\.\/articles\/)/.test(sourceUrl)) window.open(sourceUrl, '_blank', 'noopener');
+    else openArticle(id, true);
+  };
+  window.closeSingleArticleView = () => { history.pushState({}, document.title, location.pathname); state.activeSingleArticleId = null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  window.openMatchModal = id => {
+    const match = matches.find(item => String(item.id) === String(id));
+    if (!match) return;
+    let modal = document.getElementById('match-details-modal');
+    if (!modal) { modal = document.createElement('div'); modal.id = 'match-details-modal'; modal.className = 'fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4'; document.body.appendChild(modal); }
+    modal.innerHTML = `<div class="bg-[#1b2a3a] rounded-3xl max-w-lg w-full p-6 space-y-6 text-center"><div class="flex items-center justify-between"><span class="text-xs text-sky-400">${escapeHTML(match.leagueName)}</span><button type="button" onclick="window.closeMatchModal()">✕</button></div><div class="flex items-center justify-between gap-4"><span>${escapeHTML(match.home)}</span><strong class="text-sky-400">${escapeHTML(match.scoreDisplay)}</strong><span>${escapeHTML(match.away)}</span></div><p class="text-xs text-gray-400">${escapeHTML(match.statusText)}</p></div>`;
+    modal.style.display = 'flex';
+  };
+  window.closeMatchModal = () => { const modal = document.getElementById('match-details-modal'); if (modal) modal.remove(); };
+  window.szAppController = { state, render, switchLeague, switchPrimarySection, switchOtherSport, switchDateTab: switchDate, openSingleArticleView: openArticle };
+
+  function init() {
+    SZ_CATEGORIES.renderCompetitionControls(document);
+    SZ_CATEGORIES.renderSectionControls(document);
+    if (document.body.dataset.page === 'standings') {
+      state.activeLeague = 'PL';
+      document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => button.classList.toggle('active', button.dataset.league === 'PL'));
+      if (ENABLE_LIVE_API) standingsLoading.add('PL');
+    }
+    document.querySelectorAll('#leagueNavContainer .league-tab-btn').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
+    document.querySelectorAll('.sz-primary-nav [data-primary-section]').forEach(link => link.addEventListener('click', event => {
+      event.preventDefault();
+      switchPrimarySection(link.dataset.primarySection);
+    }));
+    document.querySelectorAll('#otherSportsNav [data-other-sport]').forEach(button => button.addEventListener('click', () => switchOtherSport(button.dataset.otherSport)));
+    document.querySelectorAll('#tournamentNav [data-tournament]').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.tournament, 'competitions')));
+    document.querySelectorAll('.mini-leagues [data-league]').forEach(button => button.addEventListener('click', () => switchLeague(button.dataset.league)));
+    const categorySelect = document.getElementById('categoryFilterSelect');
+    if (categorySelect) categorySelect.addEventListener('change', () => switchLeague(categorySelect.value));
+    document.querySelectorAll('#quickCategories [data-filter-league]').forEach(button => {
+      button.addEventListener('click', () => switchLeague(button.dataset.filterLeague, state.primarySection === 'competitions' ? 'competitions' : 'football'));
+    });
+    document.querySelectorAll('#dateTabsContainer .date-tab-btn').forEach(button => button.addEventListener('click', () => switchDate(button.dataset.date)));
+    const search = document.getElementById('searchInput');
+    if (search) search.addEventListener('input', event => { state.searchQuery = event.target.value.trim().toLowerCase(); renderNews(); });
+    const reset = document.getElementById('resetSearchBtn');
+    if (reset) reset.addEventListener('click', () => { state.searchQuery = ''; if (search) search.value = ''; renderNews(); });
+    window.addEventListener('hashchange', checkRoute);
+    window.addEventListener('popstate', checkRoute);
+    window.addEventListener('storage', event => {
+      if ([SPORTS_DATA_STORAGE_KEY, MANUAL_POSTS_STORAGE_KEY].includes(event.key)) render();
+    });
+    checkRoute();
+    if (document.body.dataset.page === 'standings' && ENABLE_LIVE_API) loadStandings('PL');
+    loadArticleSource()
+      .then(articles => { sourceNews = articles; })
+      .catch(error => {
+        sourceNews = [];
+        console.error('Failed to load canonical sports news:', error);
+      })
+      .finally(() => {
+        newsLoading = false;
+        render();
+      });
+    loadMatches('PL');
+    window.addEventListener('click', event => { if (event.target?.id === 'match-details-modal') window.closeMatchModal(); });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
 })();
