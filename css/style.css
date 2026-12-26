@@ -2317,3 +2317,14 @@ body.sz-article-page .morocco-time {
     font-size: 0.65rem !important;
   }
 }
+/* تثبيت أبعاد صور المقالات لتقليل CLS */
+.news-card img,
+.article-card img,
+.video-card img,
+img[src*="ibb.co"],
+img[src*="unsplash.com"] {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
