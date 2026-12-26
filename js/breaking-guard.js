@@ -2,11 +2,20 @@
   const KEYS = ['sz_sports_data_v5', 'sz_manual_posts'];
   const isBreaking = (x) => x && (x.isBreaking === true || x.breaking === true || x.urgent === true);
 
+  function extractList(raw) {
+    if (!raw) return [];
+    if (Array.isArray(raw)) return raw;
+    if (Array.isArray(raw.news)) return raw.news;
+    if (Array.isArray(raw.articles)) return raw.articles;
+    if (Array.isArray(raw.posts)) return raw.posts;
+    return [];
+  }
+
   function getBreaking() {
     for (const k of KEYS) {
       try {
         const raw = JSON.parse(localStorage.getItem(k) || 'null');
-        const list = Array.isArray(raw) ? raw : (raw?.articles || raw?.posts || []);
+        const list = extractList(raw);
         const found = list.find(isBreaking);
         if (found && found.title) return found;
       } catch (_) {}
