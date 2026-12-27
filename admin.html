@@ -313,6 +313,7 @@
 
   </main>
 
+  <script src="/js/supabase-config.js"></script>
   <script src="./js/categories-config.js"></script>
   <script>
     const SZ_CATEGORIES = window.SZ_CATEGORIES || null;
@@ -622,6 +623,47 @@
       }
     }
 
+    function articleToSupabaseRow(article) {
+      return {
+        id: String(article.id),
+        title: article.title,
+        content: article.content || article.summary || '',
+        category: article.category,
+        categorySlug: article.categorySlug,
+        author: article.author,
+        date: article.date,
+        image: article.image,
+        imageUrl: article.imageUrl || article.image,
+        img: article.img || article.image,
+        isBreaking: article.isBreaking === true,
+        isHero: article.isHero === true,
+        isManual: true,
+        published: true
+      };
+    }
+
+    function syncArticleToSupabase(article) {
+      const config = window.SZ_SUPABASE;
+      if (!config?.url || !config?.publishableKey) return Promise.resolve(false);
+      return fetch(`${config.url}/rest/v1/articles?on_conflict=id`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: config.publishableKey,
+          Authorization: `Bearer ${config.publishableKey}`,
+          Prefer: 'resolution=merge-duplicates,return=representation'
+        },
+        body: JSON.stringify(articleToSupabaseRow(article))
+      }).then(async response => {
+        if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+        return true;
+      }).catch(error => {
+        console.error('Supabase sync failed; article kept in localStorage only.', error);
+        showToast('تم الحفظ محلياً فقط، تعذرت المزامنة مع Supabase', 'error');
+        return false;
+      });
+    }
+
     function handlePublishNews(event) {
       event.preventDefault();
       const title = document.getElementById('news-input-title').value.trim();
@@ -696,6 +738,7 @@
       }
 
       saveAdminData(data);
+      syncArticleToSupabase(newArticle);
 
       try {
         window.dispatchEvent(new Event('storage'));

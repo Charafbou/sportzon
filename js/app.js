@@ -574,18 +574,38 @@
     return articles;
   }
 
-  async function loadArticleSource() {
+  async function fetchSupabaseArticles() {
+    const config = window.SZ_SUPABASE;
+    if (!config?.url || !config?.publishableKey) return [];
     try {
-      return await fetchArticleSource('/data/sportsData.json');
+      const response = await fetch(`${config.url}/rest/v1/articles?published=eq.true&order=created_at.desc`, {
+        headers: { apikey: config.publishableKey, Authorization: `Bearer ${config.publishableKey}` }
+      });
+      if (!response.ok) throw new Error(`Supabase responded ${response.status}`);
+      return (validArticles(await response.json()) || []).map(article => ({
+        ...article,
+        image: article.image || article.imageUrl || article.img,
+        publishedAt: article.publishedAt || article.created_at
+      }));
     } catch (error) {
-      const cachedArticles = storedArticles(SPORTS_DATA_STORAGE_KEY);
-      const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
-      if (cachedArticles.length || manualPosts.length) {
-        console.warn('Unable to load published sports news; using localStorage articles.', error);
-        return cachedArticles;
-      }
-      throw error;
+      console.warn('Unable to load Supabase articles; using other sources.', error);
+      return [];
     }
+  }
+
+  async function loadArticleSource() {
+    const [supabaseArticles, fileArticles] = await Promise.all([
+      fetchSupabaseArticles(),
+      fetchArticleSource('/data/sportsData.json').catch(error => ({ error }))
+    ]);
+    if (Array.isArray(fileArticles)) return [...supabaseArticles, ...fileArticles];
+    const cachedArticles = storedArticles(SPORTS_DATA_STORAGE_KEY);
+    const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
+    if (supabaseArticles.length || cachedArticles.length || manualPosts.length) {
+      console.warn('Unable to load published sports news; using Supabase/localStorage articles.', fileArticles.error);
+      return [...supabaseArticles, ...cachedArticles];
+    }
+    throw fileArticles.error;
   }
 
   window.handleReadArticle = (id, sourceUrl) => {
