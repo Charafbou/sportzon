@@ -206,9 +206,14 @@
     return cachedFetch(`sz_api_standings_${league}`, url).then(normalizeStandings);
   }
 
+  function isManualPost(post) {
+    return !!post && (post.isManual === true || String(post.id).startsWith('manual-'));
+  }
+
   function getNews() {
     const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
-    const posts = [...manualPosts, ...sourceNews];
+    const cachedPosts = storedArticles(SPORTS_DATA_STORAGE_KEY).filter(isManualPost);
+    const posts = [...manualPosts, ...cachedPosts, ...sourceNews];
     const seen = new Set();
     const combined = posts.filter(post => {
       if (!post || !post.id || seen.has(String(post.id))) return false;
@@ -259,8 +264,9 @@
     } else if (state.primarySection === 'morocco') {
       list = list.filter(isMoroccoNews);
     } else {
-      list = list.filter(item => !explicitOtherSport(item));
-      if (state.activeLeague !== 'all') list = list.filter(item => SZ_CATEGORIES.matchesCompetition(item, state.activeLeague));
+      const featured = item => isManualPost(item) && (item.isHero === true || item.isBreaking === true);
+      if (state.activeLeague === 'all') list = list.filter(item => featured(item) || !explicitOtherSport(item));
+      else list = list.filter(item => !explicitOtherSport(item) && SZ_CATEGORIES.matchesCompetition(item, state.activeLeague));
     }
     if (state.searchQuery) list = list.filter(item => `${item.title || ''} ${item.summary || ''} ${item.category || ''} ${item.keywords || ''}`.toLowerCase().includes(state.searchQuery));
     return list;
@@ -627,8 +633,10 @@
     window.addEventListener('hashchange', checkRoute);
     window.addEventListener('popstate', checkRoute);
     window.addEventListener('storage', event => {
-      if ([SPORTS_DATA_STORAGE_KEY, MANUAL_POSTS_STORAGE_KEY].includes(event.key)) render();
+      if (!event.key || [SPORTS_DATA_STORAGE_KEY, MANUAL_POSTS_STORAGE_KEY].includes(event.key)) render();
     });
+    window.addEventListener('pageshow', render);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
     checkRoute();
     if (document.body.dataset.page === 'standings' && ENABLE_LIVE_API) loadStandings('PL');
     loadArticleSource()
