@@ -7,9 +7,9 @@
   <meta name="robots" content="noindex, nofollow" />
   
   <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = {
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
       darkMode: ['class', '[data-theme="dark"]'],
       theme: {
         extend: {
@@ -24,6 +24,7 @@
       }
     }
   </script>
+  <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Custom Design System CSS -->
   <link rel="stylesheet" href="./css/styles.css" />
