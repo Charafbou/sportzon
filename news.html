@@ -69,6 +69,7 @@
   </nav>
 
   <main class="container main-container">
+    <p id="article-data-status" class="hidden" role="alert" aria-live="polite"></p>
     <section id="singleArticleView" class="single-article-view" style="display:none;"></section>
 
     <section id="mainHomeView">
@@ -104,6 +105,8 @@
   </footer>
 
   <div id="szToast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./js/supabase-config.js?v=1" defer></script>
+  <script src="./js/article-store.js?v=1" defer></script>
   <script src="./js/categories-config.js" defer></script>
   <script src="./js/app.js?v=3.2" defer></script>
 </body>

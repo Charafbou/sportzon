@@ -170,12 +170,14 @@
     </div>
   </nav>
 
-  <section id="breakingNewsStrip" class="sz-breaking-strip" aria-label="آخر الأخبار">
+  <section id="breakingNewsStrip" class="sz-breaking-strip hidden" hidden aria-label="آخر الأخبار">
     <div class="sz-breaking-inner">
       <span class="sz-breaking-label"><span aria-hidden="true">●</span> خبر عاجل</span>
-      <button id="breakingNewsHeadline" type="button" class="sz-breaking-headline" aria-live="polite">تغطية متواصلة لأبرز أخبار ونتائج الرياضة</button>
+      <p id="breakingNewsHeadline" class="sz-breaking-headline" aria-live="polite"></p>
     </div>
   </section>
+
+  <p id="article-data-status" class="hidden max-w-7xl mx-auto px-4 py-3 text-sm text-amber-200" role="alert" aria-live="polite"></p>
 
   <!-- Top Match Strip Container -->
   <section id="tickerMatchesSection" class="elbotola-match-strip border-b border-gray-800/80" aria-label="نتائج ومواعيد المباريات">
@@ -389,6 +391,8 @@
   </footer>
 
   <!-- Self-Contained Script Inclusion with Defer -->
+  <script src="./js/supabase-config.js?v=1" defer></script>
+  <script src="./js/article-store.js?v=1" defer></script>
   <script src="./js/categories-config.js?v=3.3" defer></script>
   <script src="./js/app.js?v=3.3" defer></script>
 </body>
