@@ -2134,6 +2134,21 @@ body[data-page="standings"] .standings-row {
 body[data-page="standings"] #standingsTableContainer {
   overflow-x: auto;
   overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: auto;
+  scrollbar-color: #7890a6 #e8edf2;
+}
+
+body[data-page="standings"] #standingsTableContainer:focus-visible {
+  outline: 2px solid var(--sz-blue, #2476a8);
+  outline-offset: 3px;
+}
+
+body[data-page="standings"] .standings-scroll-hint {
+  margin: 0 0 0.5rem;
+  color: var(--sz-muted, #6b7785);
+  font-size: 0.75rem;
+  text-align: start;
 }
 
 body[data-page="standings"] .standings-head {

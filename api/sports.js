@@ -125,8 +125,7 @@ export default async function handler(req, res) {
     if (type === "standings" && data && Array.isArray(data.standings)) {
       data.standings = data.standings.map(group => {
         if (!Array.isArray(group.table)) return group;
-        const table = group.table
-          .map(row => {
+        const table = group.table.map(row => {
             const originalName = row.team?.name || "فريق غير محدد";
             const name = teamNames[originalName] || originalName;
             return {
@@ -137,13 +136,7 @@ export default async function handler(req, res) {
                 crest: row.team?.crest || teamLogos[name] || fallbackIcon
               }
             };
-          })
-          .sort((a, b) =>
-            (Number(b.points) - Number(a.points)) ||
-            ((Number(b.goalsFor) - Number(b.goalsAgainst)) - (Number(a.goalsFor) - Number(a.goalsAgainst))) ||
-            (Number(b.goalsFor) - Number(a.goalsFor))
-          )
-          .map((row, index) => ({ ...row, position: index + 1 }));
+          });
         return { ...group, table };
       });
       if (Array.isArray(data.table)) {
@@ -162,13 +155,7 @@ export default async function handler(req, res) {
                     crest: row.team?.crest || teamLogos[name] || fallbackIcon
                   }
                 };
-              })
-              .sort((a, b) =>
-                (Number(b.points) - Number(a.points)) ||
-                ((Number(b.goalsFor) - Number(b.goalsAgainst)) - (Number(a.goalsFor) - Number(a.goalsAgainst))) ||
-                (Number(b.goalsFor) - Number(a.goalsFor))
-              )
-              .map((row, index) => ({ ...row, position: index + 1 }));
+                });
       }
     }
 
