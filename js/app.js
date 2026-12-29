@@ -13,9 +13,9 @@
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
   const FALLBACK_IMAGE = './assets/sport-zone-default.svg';
   const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
-  const FALLBACK_BREAKING_HEADLINE = 'تغطية متواصلة لأبرز أخبار ونتائج الرياضة';
   const SPORTS_DATA_STORAGE_KEY = 'sz_sports_data_v5';
   const MANUAL_POSTS_STORAGE_KEY = 'sz_manual_posts';
+  const BREAKING_REFRESH_MS = 60 * 1000;
   const LEAGUE_NAMES = {
     all: SZ_CATEGORIES.all.label,
     ...Object.fromEntries(SZ_CATEGORIES.competitions.map(item => [item.id, `${item.label}${item.icon ? ` ${item.icon}` : ''}`]))
@@ -27,6 +27,12 @@
   const standings = {};
   const standingsLoading = new Set();
   let sourceNews = [];
+  let publishedArticles = [];
+  let breakingNewsItems = [];
+  let breakingNewsLoaded = false;
+  let breakingNewsIndex = 0;
+  let breakingRotationTimer = null;
+  const dataSourceErrors = new Map();
   let newsLoading = true;
 
   function escapeHTML(value) {
@@ -213,7 +219,7 @@
   function getNews() {
     const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
     const cachedPosts = storedArticles(SPORTS_DATA_STORAGE_KEY).filter(isManualPost);
-    const posts = [...manualPosts, ...cachedPosts, ...sourceNews];
+    const posts = [...publishedArticles, ...manualPosts, ...cachedPosts, ...sourceNews];
     const seen = new Set();
     const combined = posts.filter(post => {
       if (!post || !post.id || seen.has(String(post.id))) return false;
@@ -239,22 +245,92 @@
 
   function renderBreakingHeadline() {
     const strip = document.getElementById('breakingNewsStrip');
-    if (strip) {
-      strip.hidden = false;
-      strip.classList.remove('hidden');
-    }
-
     const headline = document.getElementById('breakingNewsHeadline');
-    if (!headline) return;
+    if (!strip || !headline) return;
 
-    const news = getNews();
-    const article = news.find(item => item.isBreaking === true) ||
-      news.find(item => item.isManual === true);
-
-    headline.textContent = article?.title || FALLBACK_BREAKING_HEADLINE;
-    headline.onclick = article
-      ? () => window.handleReadArticle(article.id, article.sourceUrl || null)
+    const item = breakingNewsItems.length
+      ? breakingNewsItems[breakingNewsIndex % breakingNewsItems.length]
       : null;
+    const visible = breakingNewsLoaded && Boolean(item);
+    strip.hidden = !visible;
+    strip.classList.toggle('hidden', !visible);
+    headline.textContent = visible ? item.text : '';
+    headline.setAttribute('aria-label', visible ? item.text : 'لا توجد أخبار عاجلة نشطة');
+  }
+
+  function renderDataSourceStatus() {
+    const status = document.getElementById('article-data-status');
+    if (!status) return;
+    const messages = [...dataSourceErrors.values()];
+    status.textContent = messages.join(' ');
+    status.hidden = messages.length === 0;
+    status.classList.toggle('hidden', messages.length === 0);
+  }
+
+  function setDataSourceError(source, message, error) {
+    dataSourceErrors.set(source, message);
+    renderDataSourceStatus();
+    console.warn(message, error);
+  }
+
+  function clearDataSourceError(source) {
+    dataSourceErrors.delete(source);
+    renderDataSourceStatus();
+  }
+
+  function reducedMotionPreferred() {
+    return typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function updateBreakingRotation() {
+    if (breakingRotationTimer) {
+      clearInterval(breakingRotationTimer);
+      breakingRotationTimer = null;
+    }
+    if (breakingNewsItems.length < 2 || reducedMotionPreferred() || typeof setInterval !== 'function') return;
+    breakingRotationTimer = setInterval(() => {
+      breakingNewsIndex = (breakingNewsIndex + 1) % breakingNewsItems.length;
+      renderBreakingHeadline();
+    }, 7000);
+  }
+
+  async function refreshBreakingNews() {
+    try {
+      const store = window.SZArticleStore;
+      if (!store || typeof store.listBreakingActive !== 'function') {
+        throw new Error('إعداد خدمة الشريط العاجل غير متوفر');
+      }
+      const latest = await store.listBreakingActive();
+      if (!Array.isArray(latest)) throw new Error('استجابة الشريط العاجل غير صالحة');
+      const currentId = breakingNewsItems[breakingNewsIndex]?.id;
+      breakingNewsItems = latest;
+      const sameIndex = breakingNewsItems.findIndex(item => String(item.id) === String(currentId));
+      breakingNewsIndex = sameIndex >= 0 ? sameIndex : 0;
+      breakingNewsLoaded = true;
+      clearDataSourceError('breaking');
+      renderBreakingHeadline();
+      updateBreakingRotation();
+    } catch (error) {
+      setDataSourceError('breaking', 'تعذر تحديث الشريط العاجل؛ نحتفظ بآخر محتوى تم تحميله.', error);
+      if (!breakingNewsLoaded) {
+        breakingNewsLoaded = true;
+        breakingNewsItems = [];
+        renderBreakingHeadline();
+      }
+    }
+  }
+
+  function startBreakingNewsUpdates() {
+    refreshBreakingNews();
+    if (typeof setInterval === 'function') {
+      setInterval(() => {
+        if (!document.hidden) refreshBreakingNews();
+      }, BREAKING_REFRESH_MS);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshBreakingNews();
+    });
   }
 
   function filteredNews() {
@@ -575,17 +651,32 @@
   }
 
   async function loadArticleSource() {
+    let canonicalArticles = [];
     try {
-      return await fetchArticleSource('/data/sportsData.json');
+      canonicalArticles = await fetchArticleSource('/data/sportsData.json');
     } catch (error) {
-      const cachedArticles = storedArticles(SPORTS_DATA_STORAGE_KEY);
-      const manualPosts = storedArticles(MANUAL_POSTS_STORAGE_KEY);
-      if (cachedArticles.length || manualPosts.length) {
-        console.warn('Unable to load published sports news; using localStorage articles.', error);
-        return cachedArticles;
-      }
-      throw error;
+      setDataSourceError('canonical', 'تعذر تحميل ملف الأخبار الأساسي؛ ستبقى البيانات المحلية المتاحة ظاهرة.', error);
     }
+
+    try {
+      const store = window.SZArticleStore;
+      if (!store || typeof store.listPublished !== 'function') {
+        throw new Error('إعداد خدمة المقالات غير متوفر');
+      }
+      publishedArticles = await store.listPublished();
+      clearDataSourceError('articles');
+    } catch (error) {
+      publishedArticles = [];
+      setDataSourceError('articles', 'تعذر تحميل المقالات المنشورة من قاعدة البيانات؛ ستبقى الأخبار المحلية متاحة.', error);
+    }
+
+    if (!canonicalArticles.length) {
+      const cachedArticles = storedArticles(SPORTS_DATA_STORAGE_KEY);
+      if (cachedArticles.length) canonicalArticles = cachedArticles;
+    }
+
+    sourceNews = canonicalArticles;
+    return canonicalArticles;
   }
 
   window.handleReadArticle = (id, sourceUrl) => {
@@ -649,6 +740,7 @@
         newsLoading = false;
         render();
       });
+    startBreakingNewsUpdates();
     loadMatches('PL');
     window.addEventListener('click', event => { if (event.target?.id === 'match-details-modal') window.closeMatchModal(); });
   }

@@ -29,9 +29,36 @@
   <!-- Custom Design System CSS -->
   <link rel="stylesheet" href="./css/styles.css" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>" />
+  <script src="./js/supabase-config.js?v=1"></script>
+  <script src="./js/article-store.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-[#0b0f19] text-gray-100 antialiased selection:bg-emerald-500 selection:text-black">
 
+  <main id="admin-login" class="min-h-screen flex items-center justify-center px-4 py-10">
+    <section class="glass-panel w-full max-w-md rounded-3xl border border-gray-800 bg-[#121824] p-6 sm:p-8 shadow-2xl">
+      <a href="./index.html" class="mb-6 inline-flex items-center gap-2 text-sm font-black text-white">
+        <span class="text-emerald-400">SPORT ZONE</span><span class="text-gray-500">|</span><span>دخول الإدارة</span>
+      </a>
+      <p class="mb-6 text-xs leading-6 text-gray-400">سجّل الدخول بحساب مسؤول SPORT ZONE المعتمد.</p>
+      <form id="form-admin-login" class="space-y-4">
+        <label class="block text-xs font-bold text-gray-300">
+          البريد الإلكتروني
+          <input id="admin-login-email" type="email" autocomplete="username" required class="mt-2 w-full rounded-xl border border-gray-800 bg-gray-950 px-4 py-3 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+        </label>
+        <label class="block text-xs font-bold text-gray-300">
+          كلمة المرور
+          <input id="admin-login-password" type="password" autocomplete="current-password" required class="mt-2 w-full rounded-xl border border-gray-800 bg-gray-950 px-4 py-3 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+        </label>
+        <p id="admin-login-error" class="hidden text-sm text-red-300" role="alert" aria-live="polite"></p>
+        <button id="admin-login-submit" type="submit" class="w-full rounded-xl bg-emerald-500 py-3 font-black text-gray-950 hover:bg-emerald-400">
+          تسجيل الدخول
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <div id="admin-dashboard" class="hidden">
   <!-- Admin Header Navigation -->
   <header class="sticky top-0 z-50 glass-panel border-b border-gray-800 bg-[#0c101a]/95 backdrop-blur-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -50,6 +77,9 @@
         </a>
 
         <div class="flex items-center gap-3">
+          <button id="admin-logout" type="button" class="px-4 py-2.5 rounded-xl bg-red-500/10 text-red-300 border border-red-500/30 text-xs font-black hover:bg-red-500/20 transition-all">
+            تسجيل الخروج
+          </button>
           <a href="./index.html" target="_blank" class="px-4 py-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-black hover:bg-emerald-500/20 transition-all flex items-center gap-2">
             <span>🌐</span>
             <span>مشاهدة الموقع الحي</span>
@@ -92,7 +122,7 @@
         📰 نشر وإدارة الأخبار
       </button>
       <button id="tab-btn-ticker" onclick="switchAdminTab('ticker')" class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-gray-400 hover:text-white">
-        🔥 الشريط العاجل
+        🔥 إدارة الأخبار العاجلة
       </button>
       <button id="tab-btn-matches" onclick="switchAdminTab('matches')" class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-gray-400 hover:text-white">
         ⚽ مركز المباريات
@@ -186,13 +216,16 @@
               <span>تعيين هذا الخبر كـ **الخبر البارز الرئيسي (Hero Section)** في الواجهة</span>
             </label>
             <label class="flex items-center gap-2 text-xs font-bold text-gray-300 cursor-pointer">
-              <input type="checkbox" id="news-input-is-breaking" checked class="w-4 h-4 rounded text-red-500 focus:ring-0 bg-gray-950 border-gray-800" />
-              <span>نشر هذا الخبر كخبر عاجل في الشريط</span>
+              <input type="checkbox" id="news-input-is-breaking" class="w-4 h-4 rounded text-red-500 focus:ring-0 bg-gray-950 border-gray-800" />
+              <span>تمييز المقال كخبر عاجل ضمن الأخبار</span>
             </label>
           </div>
 
           <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black text-sm transition-all shadow-lg shadow-emerald-500/25">
             🚀 نشر الخبر فوراً إلى الصفحة الرئيسية
+          </button>
+          <button id="btn-cancel-edit-news" type="button" class="hidden w-full py-3 rounded-xl border border-gray-700 text-gray-300 font-bold text-sm">
+            إلغاء التعديل
           </button>
         </form>
       </div>
@@ -203,6 +236,14 @@
           <span>المقالات الحية بالمنظومة</span>
           <span id="news-count-badge" class="text-xs text-emerald-400 font-bold"></span>
         </h4>
+        <div id="legacy-article-import" class="hidden rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-xs text-gray-300">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p><span id="legacy-article-count">0</span> مقال محلي قديم لم يُنقل بعد. ستبقى النسخة المحلية كما هي.</p>
+            <button id="btn-import-legacy-articles" type="button" class="rounded-lg bg-amber-500/15 px-3 py-2 font-bold text-amber-200">
+              نسخ المقالات القديمة إلى Supabase
+            </button>
+          </div>
+        </div>
         <label class="flex flex-col sm:flex-row sm:items-center gap-2 text-xs font-bold text-gray-300">
           <span>تصفية المقالات حسب البطولة / القسم</span>
           <select id="news-filter-category" class="px-3 py-2 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-emerald-500">
@@ -243,20 +284,25 @@
     <div id="section-admin-ticker" class="hidden space-y-8">
       
       <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-gray-800 bg-[#121824] shadow-2xl space-y-4">
-        <h3 class="text-xl font-black text-white pb-3 border-b border-gray-800">إضافة خبر عاجل في الشريط</h3>
+        <h3 class="text-xl font-black text-white pb-3 border-b border-gray-800">إدارة الأخبار العاجلة</h3>
         <form onsubmit="handleAddTickerItem(event)" class="space-y-4">
           <div>
             <label class="block text-xs font-extrabold text-gray-300 mb-1">نص الخبر العاجل *</label>
             <input type="text" id="ticker-input-text" required placeholder="🔥 عاجل: مواجهة مرتقبة بين ريال مدريد وبرشلونة..." class="w-full px-4 py-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-white focus:outline-none focus:border-amber-500" />
           </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-gray-950 font-black text-xs hover:opacity-90 transition-opacity">
-            🔥 إضافة للشريط العاجل
+            🔥 نشر الخبر العاجل
           </button>
         </form>
       </div>
 
       <div class="glass-panel p-6 rounded-3xl border border-gray-800 bg-[#121824]">
-        <h4 class="text-base font-black text-white mb-4 pb-2 border-b border-gray-800">قائمة الأخبار العاجلة</h4>
+        <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-800 pb-3">
+          <h4 class="text-base font-black text-white">قائمة الأخبار العاجلة في Supabase</h4>
+          <button id="btn-import-legacy-ticker" type="button" class="hidden rounded-lg bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200">
+            استيراد النصوص المحلية (<span id="legacy-ticker-count">0</span>)
+          </button>
+        </div>
         <div id="admin-ticker-list" class="space-y-2">
           <!-- Dynamically populated -->
         </div>
@@ -310,7 +356,6 @@
         </div>
       </div>
     </div>
-
   </main>
 
   <script src="./js/categories-config.js"></script>
@@ -320,6 +365,13 @@
     const MANUAL_POSTS_KEY = 'sz_manual_posts';
     const DEFAULT_FALLBACK_IMAGE = './assets/sport-zone-default.svg';
     let SPORTS_DATA = { news: [], ticker: [], matches: [] };
+    let adminClient = null;
+    let adminSession = null;
+    let remoteArticles = [];
+    let breakingItems = [];
+    let editingArticleId = null;
+    let pendingArticleId = null;
+    let articleSaveInProgress = false;
     const ADMIN_CATEGORY_DEFINITIONS = [
       { id: 'botola', configId: 'botola', label: 'البطولة برو' },
       { id: 'laliga', configId: 'PD', label: 'الدوري الإسباني' },
@@ -350,6 +402,99 @@
       return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
       })[character]);
+    }
+
+    function isAdminSession(session) {
+      return Boolean(session?.user?.app_metadata?.role === 'admin');
+    }
+
+    function showLoginMessage(message) {
+      const error = document.getElementById('admin-login-error');
+      if (!error) return;
+      error.textContent = message || '';
+      error.classList.toggle('hidden', !message);
+    }
+
+    function showAdminLogin() {
+      adminSession = null;
+      document.getElementById('admin-dashboard')?.classList.add('hidden');
+      document.getElementById('admin-login')?.classList.remove('hidden');
+    }
+
+    function showAdminDashboard() {
+      document.getElementById('admin-login')?.classList.add('hidden');
+      document.getElementById('admin-dashboard')?.classList.remove('hidden');
+    }
+
+    function ensureAdminAccess() {
+      if (isAdminSession(adminSession)) return true;
+      showAdminLogin();
+      showLoginMessage('يلزم تسجيل الدخول بحساب مسؤول معتمد.');
+      return false;
+    }
+
+    async function getAdminAccessToken() {
+      if (!adminClient) throw new Error('خدمة تسجيل الدخول غير متاحة');
+      const { data, error } = await adminClient.auth.getSession();
+      if (error) throw error;
+      if (!isAdminSession(data.session)) throw new Error('الجلسة غير مخولة بإدارة المحتوى');
+      adminSession = data.session;
+      return data.session.access_token;
+    }
+
+    async function activateAdminSession(session) {
+      if (!isAdminSession(session)) {
+        await adminClient.auth.signOut();
+        showAdminLogin();
+        showLoginMessage('هذا الحساب لا يملك صلاحية مسؤول.');
+        return;
+      }
+      adminSession = session;
+      showLoginMessage('');
+      showAdminDashboard();
+      await loadAdminDashboard();
+    }
+
+    async function handleAdminLogin(event) {
+      event.preventDefault();
+      const submit = document.getElementById('admin-login-submit');
+      const email = document.getElementById('admin-login-email').value.trim();
+      const passwordInput = document.getElementById('admin-login-password');
+      if (submit) submit.disabled = true;
+      showLoginMessage('');
+      try {
+        if (!adminClient) throw new Error('تعذر تحميل خدمة Supabase Auth');
+        const { data, error } = await adminClient.auth.signInWithPassword({
+          email,
+          password: passwordInput.value
+        });
+        if (error) throw error;
+        if (!isAdminSession(data.session)) {
+          await adminClient.auth.signOut();
+          throw new Error('هذا الحساب لا يملك صلاحية مسؤول.');
+        }
+        passwordInput.value = '';
+        await activateAdminSession(data.session);
+      } catch (error) {
+        showLoginMessage(`تعذر تسجيل الدخول: ${error.message || 'تحقق من بيانات الحساب وإعدادات Supabase Auth'}`);
+      } finally {
+        if (submit) submit.disabled = false;
+      }
+    }
+
+    async function handleAdminLogout() {
+      try {
+        if (adminClient) {
+          const { error } = await adminClient.auth.signOut();
+          if (error) throw error;
+        }
+        remoteArticles = [];
+        breakingItems = [];
+        showAdminLogin();
+        showLoginMessage('تم تسجيل الخروج.');
+      } catch (error) {
+        showToast(`تعذر تسجيل الخروج بأمان: ${error.message}`, 'error');
+      }
     }
 
     function adminCategoryFor(value) {
@@ -450,22 +595,20 @@
         }
       });
       if (category.sport) updated.sport = category.sport;
-      else delete updated.sport;
+      else updated.sport = null;
       return updated;
     }
 
     function getAdminData() {
       let data = JSON.parse(JSON.stringify(SPORTS_DATA));
+      let savedData = {};
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
-          const savedData = JSON.parse(saved);
-          const newsById = new Map(data.news.map(item => [String(item.id), item]));
-          (Array.isArray(savedData.news) ? savedData.news : []).forEach(item => newsById.set(String(item.id), item));
+          savedData = JSON.parse(saved);
           data = {
             ...data,
             ...savedData,
-            news: [...newsById.values()],
             ticker: Array.isArray(savedData.ticker) ? savedData.ticker : data.ticker,
             matches: Array.isArray(savedData.matches) ? savedData.matches : data.matches
           };
@@ -479,10 +622,19 @@
       } catch (e) {}
 
       if (!Array.isArray(data.news)) data.news = [];
-      
-      const manualIds = new Set(manual.map(m => m.id));
-      const filteredExisting = data.news.filter(n => !manualIds.has(n.id));
-      data.news = [...manual, ...filteredExisting];
+      if (!Array.isArray(manual)) manual = [];
+      const newsById = new Map(data.news.map(item => [String(item.id), item]));
+      (Array.isArray(savedData.news) ? savedData.news : []).forEach(item => newsById.set(String(item.id), item));
+      manual.forEach(item => newsById.set(String(item.id), item));
+      remoteArticles.forEach(item => newsById.set(String(item.id), item));
+      const remoteIds = new Set(remoteArticles.map(item => String(item.id)));
+      const manualIds = new Set(manual.map(item => String(item.id)).filter(id => !remoteIds.has(id)));
+      const orderedIds = [
+        ...remoteArticles.map(item => String(item.id)),
+        ...manual.filter(item => manualIds.has(String(item.id))).map(item => String(item.id)),
+        ...[...newsById.keys()].filter(id => !remoteIds.has(id) && !manualIds.has(id))
+      ];
+      data.news = [...new Set(orderedIds)].map(id => newsById.get(id));
 
       return data;
     }
@@ -499,7 +651,12 @@
 
       const toast = document.createElement('div');
       toast.className = `px-5 py-3 rounded-2xl text-xs font-bold text-white shadow-2xl flex items-center gap-2 transition-all duration-300 transform translate-y-2 ${type === 'success' ? 'bg-emerald-500/90 border border-emerald-400/40' : 'bg-red-500/90 border border-red-400/40'}`;
-      toast.innerHTML = `<span>${type === 'success' ? '✅' : '⚠️'}</span> <span>${message}</span>`;
+      const icon = document.createElement('span');
+      icon.textContent = type === 'success' ? '✅' : '⚠️';
+      const text = document.createElement('span');
+      text.textContent = message;
+      toast.appendChild(icon);
+      toast.appendChild(text);
       
       container.appendChild(toast);
       setTimeout(() => {
@@ -530,6 +687,7 @@
     }
 
     function renderAdminDashboard() {
+      if (!ensureAdminAccess()) return;
       const data = getAdminData();
       
       // Render News List
@@ -540,39 +698,58 @@
         ? data.news
         : data.news.filter(item => matchesAdminArticleCategory(item, selectedCategory));
       if (newsCountBadge) newsCountBadge.textContent = `${visibleNews.length} من ${data.news.length} خبر`;
+      const legacyArticleImport = document.getElementById('legacy-article-import');
+      try {
+        const remoteIds = new Set(remoteArticles.map(item => String(item.id)));
+        const legacyCount = collectLegacyArticles().filter(item => !remoteIds.has(String(item.id))).length;
+        const countLabel = document.getElementById('legacy-article-count');
+        if (countLabel) countLabel.textContent = String(legacyCount);
+        legacyArticleImport?.classList.toggle('hidden', legacyCount === 0);
+      } catch (error) {
+        legacyArticleImport?.classList.add('hidden');
+        console.error('Unable to inspect local articles for migration:', error);
+      }
 
       if (newsListContainer) {
         if (visibleNews.length === 0) {
-          newsListContainer.innerHTML = `<div class="text-center py-6 text-xs text-gray-400">لا توجد أخبار منشورة حالياً</div>`;
+          newsListContainer.innerHTML = `<div class="text-center py-6 text-xs text-gray-400">لا توجد مقالات حالياً</div>`;
         } else {
           newsListContainer.innerHTML = visibleNews.map(item => {
             const imgSrc = item.image || item.imageUrl || item.img || DEFAULT_FALLBACK_IMAGE;
             const isSourceArticle = SPORTS_DATA.news.some(sourceItem => String(sourceItem.id) === String(item.id));
+            const isDatabaseArticle = remoteArticles.some(article => String(article.id) === String(item.id));
+            const isLegacyArticle = !isDatabaseArticle && item.isManual === true;
             const category = adminCategoryForItem(item);
 
             return `
               <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-2xl bg-gray-950 border ${item.isManual ? 'border-emerald-500/50 bg-emerald-950/10' : 'border-gray-800'} gap-4">
                 <div class="flex items-center gap-3 flex-1 min-w-0">
-                  <img src="${imgSrc}" alt="" class="w-14 h-14 rounded-xl object-cover shrink-0 block" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='${DEFAULT_FALLBACK_IMAGE}';" />
+                  <img src="${escapeAdminHTML(imgSrc)}" alt="" class="w-14 h-14 rounded-xl object-cover shrink-0 block" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='${DEFAULT_FALLBACK_IMAGE}';" />
                   <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex items-center gap-2">
                       ${item.isHero ? '<span class="px-2 py-0.5 text-[9px] font-black bg-amber-500 text-gray-950 rounded">HERO</span>' : ''}
                       ${item.isManual ? '<span class="px-2 py-0.5 text-[9px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded">يدوي ✍️</span>' : ''}
                       ${isSourceArticle ? '<span class="px-2 py-0.5 text-[9px] font-black bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded">ملف البيانات</span>' : ''}
-                      <span class="text-[10px] text-gray-400 font-bold">${item.category || 'خبر رياضي'}</span>
+                      ${isDatabaseArticle ? `<span class="text-[10px] ${item.published === false ? 'text-amber-300' : 'text-emerald-300'}">${item.published === false ? 'مسودة' : 'منشور'}</span>` : ''}
+                      ${isLegacyArticle ? '<span class="text-[10px] text-amber-300">محلي — بانتظار النقل</span>' : ''}
+                      <span class="text-[10px] text-gray-400 font-bold">${escapeAdminHTML(item.category || 'خبر رياضي')}</span>
                     </div>
-                    <h5 class="text-xs font-extrabold text-white truncate">${item.title}</h5>
-                    <p class="text-[11px] text-gray-400 line-clamp-1">${item.summary || ''}</p>
+                    <h5 class="text-xs font-extrabold text-white truncate">${escapeAdminHTML(item.title)}</h5>
+                    <p class="text-[11px] text-gray-400 line-clamp-1">${escapeAdminHTML(item.summary || '')}</p>
                   </div>
                 </div>
-                <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                <div class="flex flex-wrap items-center gap-2 self-end sm:self-center shrink-0">
                   ${isSourceArticle ? '<span class="text-[10px] text-gray-500">يُدار من ملف الأخبار</span>' : `
-                    ${item.isManual ? `<label class="flex items-center gap-2 text-[10px] text-gray-400">القسم
+                    ${isDatabaseArticle ? `<label class="flex items-center gap-2 text-[10px] text-gray-400">القسم
                       <select data-edit-article-category="${escapeAdminHTML(item.id)}" onchange="handleEditNewsCategory(this.dataset.editArticleCategory, this.value)" class="max-w-40 px-2 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-white">
                         ${adminCategoryOptions(category?.id || '', true)}
                       </select>
                     </label>` : ''}
-                    <button onclick="handleDeleteNews('${escapeAdminHTML(item.id)}')" class="px-3.5 py-1.5 rounded-xl bg-red-500/10 text-red-400 text-xs font-bold hover:bg-red-500/20 border border-red-500/30 transition-colors">حذف</button>
+                    ${isDatabaseArticle ? `
+                      <button onclick="handleEditNews(this.dataset.articleId)" data-article-id="${escapeAdminHTML(item.id)}" class="px-3 py-1.5 rounded-lg bg-sky-500/10 text-sky-300 text-xs font-bold">تعديل</button>
+                      <button onclick="handleToggleNewsPublished(this.dataset.articleId, this.dataset.published)" data-article-id="${escapeAdminHTML(item.id)}" data-published="${item.published === false ? 'false' : 'true'}" class="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-200 text-xs font-bold">${item.published === false ? 'نشر' : 'إلغاء النشر'}</button>
+                      <button onclick="handleDeleteNews(this.dataset.articleId)" data-article-id="${escapeAdminHTML(item.id)}" class="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 text-xs font-bold">حذف</button>
+                    ` : ''}
                   `}
                 </div>
               </div>
@@ -584,16 +761,19 @@
       // Render Ticker List
       const tickerListContainer = document.getElementById('admin-ticker-list');
       if (tickerListContainer) {
-        const tickerItems = data.ticker || [];
+        const tickerItems = breakingItems;
         if (tickerItems.length === 0) {
-          tickerListContainer.innerHTML = `<div class="text-center py-4 text-xs text-gray-400">لا توجد عناصر بالخبر العاجل</div>`;
+          tickerListContainer.innerHTML = `<div class="text-center py-4 text-xs text-gray-400">لا توجد أخبار عاجلة في Supabase</div>`;
         } else {
-          tickerListContainer.innerHTML = tickerItems.map((item, idx) => `
-            <div class="flex items-center justify-between p-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-gray-200">
-              <span class="truncate flex-1 font-bold">⚽ ${item}</span>
-              <button onclick="handleDeleteTicker(${idx})" class="px-3 py-1 rounded-lg bg-red-500/10 text-red-400 font-bold hover:bg-red-500/20 border border-red-500/20">
-                حذف
-              </button>
+          tickerListContainer.innerHTML = tickerItems.map(item => `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-gray-950 border border-gray-800 text-xs text-gray-200">
+              <span class="min-w-0 flex-1 font-bold">${escapeAdminHTML(item.text)}</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="${item.is_active ? 'text-emerald-300' : 'text-gray-500'}">${item.is_active ? 'نشط' : 'متوقف'}</span>
+                <button onclick="handleEditTicker(this.dataset.tickerId)" data-ticker-id="${escapeAdminHTML(item.id)}" class="px-3 py-1 rounded-lg bg-sky-500/10 text-sky-300 font-bold">تعديل</button>
+                <button onclick="handleToggleTicker(this.dataset.tickerId, this.dataset.active)" data-ticker-id="${escapeAdminHTML(item.id)}" data-active="${item.is_active ? 'true' : 'false'}" class="px-3 py-1 rounded-lg bg-amber-500/10 text-amber-200 font-bold">${item.is_active ? 'إيقاف' : 'تفعيل'}</button>
+                <button onclick="handleDeleteTicker(this.dataset.tickerId)" data-ticker-id="${escapeAdminHTML(item.id)}" class="px-3 py-1 rounded-lg bg-red-500/10 text-red-400 font-bold">حذف</button>
+              </div>
             </div>
           `).join('');
         }
@@ -622,180 +802,402 @@
       }
     }
 
-    function handlePublishNews(event) {
-      event.preventDefault();
-      const title = document.getElementById('news-input-title').value.trim();
-      const category = adminCategoryFor(document.getElementById('news-input-category').value);
-      if (!category) {
-        showToast('اختر بطولة أو قسماً صالحاً قبل النشر', 'error');
-        return;
-      }
-      const keywords = document.getElementById('news-input-keywords').value.trim();
-      const rawImage = document.getElementById('news-input-image').value.trim();
-      const image = rawImage || DEFAULT_FALLBACK_IMAGE;
-      const author = document.getElementById('news-input-author').value.trim();
-      const sourceUrl = document.getElementById('news-input-source').value.trim() || null;
-      const summary = document.getElementById('news-input-summary').value.trim();
-      const content = document.getElementById('news-input-content').value.trim();
-      const isHero = document.getElementById('news-input-is-hero').checked;
-      const isBreaking = document.getElementById('news-input-is-breaking').checked;
-
-      const newArticle = {
-        id: 'manual-' + Date.now(),
-        isManual: true,
-        title: title,
-        category: category.category,
-        categorySlug: category.categorySlug,
-        league: category.league,
-        ...(category.sport ? { sport: category.sport } : {}),
-        keywords: keywords,
-        image: image,
-        imageUrl: image,
-        img: image,
-        author: author || "فريق التحرير - SPORT ZONE",
-        summary: summary,
-        content: content,
-        date: "منذ لحظات ⚡",
-        publishedAt: new Date().toISOString(),
-        readTime: "3 دقائق",
-        views: Math.floor(Math.random() * 5000) + 1200,
-        sourceUrl: sourceUrl,
-        isHero: isHero,
-        isBreaking: isBreaking,
-        isTrending: true
-      };
-
-      let manualPosts = [];
+    function parseLocalJSON(key, fallback) {
+      const saved = localStorage.getItem(key);
+      if (!saved) return fallback;
       try {
-        const saved = localStorage.getItem(MANUAL_POSTS_KEY);
-        if (saved) manualPosts = JSON.parse(saved);
-      } catch (e) {}
-
-      if (isHero) {
-        manualPosts.forEach(p => p.isHero = false);
+        return JSON.parse(saved);
+      } catch (error) {
+        throw new Error(`تعذر قراءة البيانات المحلية (${key}): ${error.message}`);
       }
+    }
 
-      manualPosts.unshift(newArticle);
-      localStorage.setItem(MANUAL_POSTS_KEY, JSON.stringify(manualPosts));
-
-      const data = getAdminData();
-      if (!Array.isArray(data.ticker)) data.ticker = [];
-      
-      if (isHero) {
-        data.news.forEach(p => p.isHero = false);
-      }
-      
-      data.news.unshift(newArticle);
-      
-      // إضافة عنوان الخبر تلقائياً للشريط العاجل
-      if (isBreaking) {
-        const tickerText = `🔥 عاجل: ${title}`;
-        if (!data.ticker.includes(tickerText)) {
-          data.ticker.unshift(tickerText);
+    function collectLegacyArticles() {
+      const savedData = parseLocalJSON(STORAGE_KEY, {});
+      const manual = parseLocalJSON(MANUAL_POSTS_KEY, []);
+      if (!Array.isArray(manual)) throw new Error('قائمة المقالات المحلية اليدوية غير صالحة');
+      const candidates = [
+        ...(Array.isArray(savedData.news) ? savedData.news : []),
+        ...manual
+      ].filter(article => article && typeof article === 'object' &&
+        (article.isManual === true || String(article.id || '').startsWith('manual-')));
+      const byId = new Map();
+      candidates.forEach(article => {
+        const id = String(article.id || '').trim();
+        if (!id || !article.title || !(article.content || article.summary)) {
+          throw new Error('يوجد مقال محلي قديم ناقص المعرّف أو العنوان أو المحتوى؛ لم يبدأ النقل.');
         }
-      }
+        byId.set(id, {
+          ...article,
+          id,
+          title: String(article.title),
+          content: String(article.content || article.summary),
+          summary: String(article.summary || article.content || ''),
+          isManual: true,
+          published: article.published !== false
+        });
+      });
+      return [...byId.values()];
+    }
 
-      saveAdminData(data);
+    function collectLegacyTickerTexts() {
+      const savedData = parseLocalJSON(STORAGE_KEY, {});
+      if (!Array.isArray(savedData.ticker)) return [];
+      return [...new Set(savedData.ticker
+        .filter(item => typeof item === 'string')
+        .map(item => item.trim().replace(/\s+/g, ' '))
+        .filter(Boolean))];
+    }
 
-      try {
-        window.dispatchEvent(new Event('storage'));
-      } catch (e) {}
+    function downloadLocalBackup(name, keys) {
+      const contents = {};
+      keys.forEach(key => { contents[key] = localStorage.getItem(key); });
+      const blob = new Blob([JSON.stringify({ createdAt: new Date().toISOString(), contents }, null, 2)], {
+        type: 'application/json'
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${name}-${Date.now()}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
 
-      showToast("تم نشر الخبر بنجاح! سيظهر فورياً في الصفحة الرئيسية.");
-      document.getElementById('form-publish-news').reset();
+    async function reloadRemoteArticles() {
+      const token = await getAdminAccessToken();
+      remoteArticles = await window.SZArticleStore.listAdmin(token);
       renderAdminDashboard();
     }
 
-    function handleEditNewsCategory(articleId, categoryId) {
+    async function reloadBreakingItems() {
+      const token = await getAdminAccessToken();
+      breakingItems = await window.SZArticleStore.listBreakingAdmin(token);
+      renderAdminDashboard();
+    }
+
+    async function loadAdminDashboard() {
+      populateAdminCategoryControls();
+      const newsFilter = document.getElementById('news-filter-category');
+      if (newsFilter) newsFilter.addEventListener('change', renderAdminDashboard);
+      try {
+        const response = await fetch('/data/sportsData.json', { cache: 'no-cache' });
+        if (!response.ok) throw new Error(`sportsData.json (${response.status})`);
+        const data = await response.json();
+        if (!data || !Array.isArray(data.news)) throw new Error('ملف الأخبار الأساسي لا يحتوي قائمة أخبار');
+        SPORTS_DATA = data;
+      } catch (error) {
+        showToast(`تعذر تحميل الأخبار الأساسية: ${error.message}`, 'error');
+      }
+
+      try {
+        const token = await getAdminAccessToken();
+        const [articlesResult, breakingResult] = await Promise.allSettled([
+          window.SZArticleStore.listAdmin(token),
+          window.SZArticleStore.listBreakingAdmin(token)
+        ]);
+        if (articlesResult.status === 'fulfilled') remoteArticles = articlesResult.value;
+        else showToast(`تعذر تحميل المقالات من Supabase: ${articlesResult.reason.message}`, 'error');
+        if (breakingResult.status === 'fulfilled') breakingItems = breakingResult.value;
+        else showToast(`تعذر تحميل الأخبار العاجلة من Supabase: ${breakingResult.reason.message}`, 'error');
+      } catch (error) {
+        showToast(`تعذر التحقق من صلاحيات الإدارة: ${error.message}`, 'error');
+      }
+      renderAdminDashboard();
+    }
+
+    function resetArticleForm() {
+      document.getElementById('form-publish-news').reset();
+      editingArticleId = null;
+      pendingArticleId = null;
+      const submit = document.querySelector('#form-publish-news button[type="submit"]');
+      if (submit) submit.textContent = '🚀 نشر الخبر فوراً إلى الصفحة الرئيسية';
+      document.getElementById('btn-cancel-edit-news')?.classList.add('hidden');
+    }
+
+    function newArticleId() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+      return `manual-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+
+    async function handlePublishNews(event) {
+      event.preventDefault();
+      if (!ensureAdminAccess() || articleSaveInProgress) return;
+      const title = document.getElementById('news-input-title').value.trim();
+      const category = adminCategoryFor(document.getElementById('news-input-category').value);
+      if (!category) {
+        showToast('اختر بطولة أو قسماً صالحاً قبل الحفظ', 'error');
+        return;
+      }
+      const existing = editingArticleId
+        ? remoteArticles.find(item => String(item.id) === String(editingArticleId))
+        : null;
+      const keywords = document.getElementById('news-input-keywords').value.trim() || existing?.keywords || '';
+      const rawImage = document.getElementById('news-input-image').value.trim();
+      const image = rawImage || existing?.image || existing?.imageUrl || existing?.img || DEFAULT_FALLBACK_IMAGE;
+      const author = document.getElementById('news-input-author').value.trim() || existing?.author || 'فريق التحرير - SPORT ZONE';
+      const sourceUrl = document.getElementById('news-input-source').value.trim() || existing?.sourceUrl || null;
+      const summary = document.getElementById('news-input-summary').value.trim() || existing?.summary || '';
+      const content = document.getElementById('news-input-content').value.trim();
+      const isHero = document.getElementById('news-input-is-hero').checked;
+      const isBreaking = document.getElementById('news-input-is-breaking').checked;
+      const existingCategoryId = existing ? adminCategoryForItem(existing)?.id : null;
+      const categoryChanged = Boolean(existing && existingCategoryId !== category.id);
+      const sport = category.sport || (existing && !categoryChanged ? existing.sport : null);
+      if (!editingArticleId && !pendingArticleId) pendingArticleId = newArticleId();
+      const article = {
+        id: editingArticleId || pendingArticleId,
+        isManual: true,
+        title,
+        category: category.category,
+        categorySlug: category.categorySlug,
+        league: category.league,
+        sport: sport || null,
+        keywords,
+        image,
+        imageUrl: image,
+        img: image,
+        author: author || 'فريق التحرير - SPORT ZONE',
+        summary,
+        content,
+        date: existing?.date || new Date().toLocaleDateString('ar'),
+        sourceUrl,
+        isHero,
+        isBreaking,
+        published: existing ? existing.published !== false : true
+      };
+
+      articleSaveInProgress = true;
+      const submit = document.querySelector('#form-publish-news button[type="submit"]');
+      if (submit) submit.disabled = true;
+      try {
+        const token = await getAdminAccessToken();
+        const saved = await window.SZArticleStore.save(article, token);
+        remoteArticles = [saved, ...remoteArticles.filter(item => String(item.id) !== String(saved.id))];
+        if (isHero) {
+          for (const previousHero of remoteArticles.filter(item => item.isHero && String(item.id) !== String(saved.id))) {
+            const updated = await window.SZArticleStore.update(previousHero.id, { isHero: false }, token);
+            remoteArticles = remoteArticles.map(item => String(item.id) === String(updated.id) ? updated : item);
+          }
+        }
+        try {
+          window.dispatchEvent(new Event('storage'));
+        } catch (_) {}
+        showToast(editingArticleId ? 'تم تحديث المقال في Supabase بنجاح' : 'تم حفظ المقال في Supabase بنجاح');
+        resetArticleForm();
+        renderAdminDashboard();
+      } catch (error) {
+        showToast(`تعذر حفظ المقال في قاعدة البيانات: ${error.message}`, 'error');
+        renderAdminDashboard();
+      } finally {
+        articleSaveInProgress = false;
+        if (submit) submit.disabled = false;
+      }
+    }
+
+    function handleEditNews(articleId) {
+      if (!ensureAdminAccess()) return;
+      const article = remoteArticles.find(item => String(item.id) === String(articleId));
+      if (!article) {
+        showToast('تعذر العثور على المقال في Supabase', 'error');
+        return;
+      }
+      editingArticleId = String(article.id);
+      pendingArticleId = null;
+      document.getElementById('news-input-title').value = article.title || '';
+      document.getElementById('news-input-category').value = adminCategoryForItem(article)?.id || '';
+      document.getElementById('news-input-image').value = article.image || article.imageUrl || article.img || '';
+      document.getElementById('news-input-author').value = article.author || '';
+      document.getElementById('news-input-source').value = article.sourceUrl || '';
+      document.getElementById('news-input-keywords').value = article.keywords || '';
+      document.getElementById('news-input-summary').value = article.summary || '';
+      document.getElementById('news-input-content').value = article.content || '';
+      document.getElementById('news-input-is-hero').checked = article.isHero === true;
+      document.getElementById('news-input-is-breaking').checked = article.isBreaking === true;
+      const submit = document.querySelector('#form-publish-news button[type="submit"]');
+      if (submit) submit.textContent = 'حفظ تعديلات المقال';
+      document.getElementById('btn-cancel-edit-news')?.classList.remove('hidden');
+      document.getElementById('form-publish-news').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function handleEditNewsCategory(articleId, categoryId) {
+      if (!ensureAdminAccess()) return;
       const category = adminCategoryFor(categoryId);
       if (!category) {
         showToast('تعذر تحديد البطولة أو القسم', 'error');
         renderAdminDashboard();
         return;
       }
-      let manualPosts = [];
       try {
-        const saved = localStorage.getItem(MANUAL_POSTS_KEY);
-        if (saved) manualPosts = JSON.parse(saved);
-      } catch (e) {}
-      if (!Array.isArray(manualPosts)) manualPosts = [];
-      const articleIndex = manualPosts.findIndex(item => String(item.id) === String(articleId));
-      if (articleIndex < 0) {
-        showToast('لا يمكن تعديل هذا المقال من لوحة التحكم', 'error');
-        renderAdminDashboard();
+        const article = remoteArticles.find(item => String(item.id) === String(articleId));
+        if (!article) throw new Error('المقال غير موجود في قاعدة البيانات');
+        const token = await getAdminAccessToken();
+        const updated = await window.SZArticleStore.update(articleId, applyArticleCategory(article, category), token);
+        remoteArticles = remoteArticles.map(item => String(item.id) === String(articleId) ? updated : item);
+        showToast('تم تحديث قسم المقال في Supabase');
+      } catch (error) {
+        showToast(`تعذر تحديث القسم: ${error.message}`, 'error');
+      }
+      renderAdminDashboard();
+    }
+
+    async function handleToggleNewsPublished(articleId, currentValue) {
+      if (!ensureAdminAccess()) return;
+      const nextPublished = currentValue === 'false';
+      if (!confirm(nextPublished ? 'هل تريد نشر هذا المقال للزوار؟' : 'هل تريد إلغاء نشر هذا المقال؟')) return;
+      try {
+        const token = await getAdminAccessToken();
+        const updated = await window.SZArticleStore.update(articleId, { published: nextPublished }, token);
+        remoteArticles = remoteArticles.map(item => String(item.id) === String(articleId) ? updated : item);
+        showToast(nextPublished ? 'تم نشر المقال' : 'تم إلغاء نشر المقال');
+      } catch (error) {
+        showToast(`تعذر تغيير حالة النشر: ${error.message}`, 'error');
+      }
+      renderAdminDashboard();
+    }
+
+    async function handleDeleteNews(articleId) {
+      if (!ensureAdminAccess() || !confirm('هل أنت متأكد من حذف هذا المقال نهائياً؟')) return;
+      try {
+        const token = await getAdminAccessToken();
+        await window.SZArticleStore.remove(articleId, token);
+        remoteArticles = remoteArticles.filter(item => String(item.id) !== String(articleId));
+        showToast('تم حذف المقال من Supabase');
+      } catch (error) {
+        showToast(`تعذر حذف المقال: ${error.message}`, 'error');
+      }
+      renderAdminDashboard();
+    }
+
+    async function handleImportLegacyArticles() {
+      if (!ensureAdminAccess()) return;
+      let legacy;
+      try {
+        const remoteIds = new Set(remoteArticles.map(item => String(item.id)));
+        legacy = collectLegacyArticles().filter(article => !remoteIds.has(String(article.id)));
+      } catch (error) {
+        showToast(error.message, 'error');
         return;
       }
-      manualPosts[articleIndex] = applyArticleCategory(manualPosts[articleIndex], category);
-      localStorage.setItem(MANUAL_POSTS_KEY, JSON.stringify(manualPosts));
-      const data = getAdminData();
-      const savedArticle = data.news.find(item => String(item.id) === String(articleId));
-      if (savedArticle) Object.assign(savedArticle, manualPosts[articleIndex]);
-      saveAdminData(data);
+      if (!legacy.length) {
+        showToast('لا توجد مقالات محلية جديدة لنقلها');
+        return;
+      }
       try {
-        window.dispatchEvent(new Event('storage'));
-      } catch (e) {}
-      showToast('تم تحديث قسم المقال بنجاح');
+        downloadLocalBackup('sportzon-legacy-articles', [STORAGE_KEY, MANUAL_POSTS_KEY]);
+        const token = await getAdminAccessToken();
+        for (const article of legacy) {
+          await window.SZArticleStore.insertIfMissing(article, token);
+        }
+        remoteArticles = await window.SZArticleStore.listAdmin(token);
+        showToast(`تم التحقق من نقل ${legacy.length} مقالاً؛ بقيت النسخة المحلية دون حذف`);
+      } catch (error) {
+        showToast(`توقف نقل المقالات دون حذف البيانات المحلية: ${error.message}`, 'error');
+      }
       renderAdminDashboard();
     }
 
-    function handleDeleteNews(id) {
-      let manualPosts = [];
-      try {
-        const saved = localStorage.getItem(MANUAL_POSTS_KEY);
-        if (saved) manualPosts = JSON.parse(saved);
-      } catch (e) {}
-
-      manualPosts = manualPosts.filter(p => p.id !== id);
-      localStorage.setItem(MANUAL_POSTS_KEY, JSON.stringify(manualPosts));
-
-      const data = getAdminData();
-      data.news = data.news.filter(p => p.id !== id);
-      saveAdminData(data);
-
-      try {
-        window.dispatchEvent(new Event('storage'));
-      } catch (e) {}
-
-      showToast("تم حذف الخبر بنجاح");
-      renderAdminDashboard();
-    }
-
-    function handleAddTickerItem(event) {
+    async function handleAddTickerItem(event) {
       event.preventDefault();
+      if (!ensureAdminAccess()) return;
       const text = document.getElementById('ticker-input-text').value.trim();
       if (!text) return;
-
-      const data = getAdminData();
-      if (!Array.isArray(data.ticker)) data.ticker = [];
-      data.ticker.unshift(text);
-      saveAdminData(data);
-
       try {
-        window.dispatchEvent(new Event('storage'));
-      } catch (e) {}
-
-      document.getElementById('ticker-input-text').value = '';
-      showToast("تم إضافة الخبر إلى الشريط العاجل بنجاح");
+        const token = await getAdminAccessToken();
+        const inserted = await window.SZArticleStore.insertBreakingTextIfMissing(text, token);
+        if (!inserted) {
+          showToast('يوجد نص مطابق بالفعل في قائمة الأخبار العاجلة', 'error');
+          return;
+        }
+        breakingItems = await window.SZArticleStore.listBreakingAdmin(token);
+        document.getElementById('ticker-input-text').value = '';
+        showToast('تم نشر الخبر العاجل في Supabase');
+      } catch (error) {
+        showToast(`تعذر نشر الخبر العاجل: ${error.message}`, 'error');
+      }
       renderAdminDashboard();
     }
 
-    function handleDeleteTicker(index) {
-      const data = getAdminData();
-      if (Array.isArray(data.ticker)) {
-        data.ticker.splice(index, 1);
-        saveAdminData(data);
-      }
-
+    async function handleEditTicker(tickerId) {
+      if (!ensureAdminAccess()) return;
+      const item = breakingItems.find(row => String(row.id) === String(tickerId));
+      if (!item) return;
+      const text = window.prompt('عدّل نص الخبر العاجل:', item.text);
+      if (text == null || !text.trim()) return;
       try {
-        window.dispatchEvent(new Event('storage'));
-      } catch (e) {}
+        const token = await getAdminAccessToken();
+        await window.SZArticleStore.updateBreaking(tickerId, { text, is_active: item.is_active }, token);
+        breakingItems = await window.SZArticleStore.listBreakingAdmin(token);
+        showToast('تم تعديل الخبر العاجل');
+      } catch (error) {
+        showToast(`تعذر تعديل الخبر العاجل: ${error.message}`, 'error');
+      }
+      renderAdminDashboard();
+    }
 
-      showToast("تم حذف عنصر الشريط العاجل");
+    async function handleToggleTicker(tickerId, currentValue) {
+      if (!ensureAdminAccess()) return;
+      const item = breakingItems.find(row => String(row.id) === String(tickerId));
+      if (!item) return;
+      try {
+        const token = await getAdminAccessToken();
+        await window.SZArticleStore.updateBreaking(tickerId, {
+          text: item.text,
+          is_active: currentValue !== 'true'
+        }, token);
+        breakingItems = await window.SZArticleStore.listBreakingAdmin(token);
+        showToast(currentValue === 'true' ? 'تم إيقاف الخبر العاجل' : 'تم تفعيل الخبر العاجل');
+      } catch (error) {
+        showToast(`تعذر تغيير حالة الخبر: ${error.message}`, 'error');
+      }
+      renderAdminDashboard();
+    }
+
+    async function handleDeleteTicker(tickerId) {
+      if (!ensureAdminAccess() || !confirm('هل تريد حذف هذا الخبر العاجل؟')) return;
+      try {
+        const token = await getAdminAccessToken();
+        await window.SZArticleStore.removeBreaking(tickerId, token);
+        breakingItems = breakingItems.filter(item => String(item.id) !== String(tickerId));
+        showToast('تم حذف الخبر العاجل');
+      } catch (error) {
+        showToast(`تعذر حذف الخبر العاجل: ${error.message}`, 'error');
+      }
+      renderAdminDashboard();
+    }
+
+    async function handleImportLegacyTicker() {
+      if (!ensureAdminAccess()) return;
+      let texts;
+      try {
+        const activeAndInactive = await window.SZArticleStore.listBreakingAdmin(await getAdminAccessToken());
+        const existing = new Set(activeAndInactive.map(item => item.text.trim().replace(/\s+/g, ' ').toLocaleLowerCase()));
+        texts = collectLegacyTickerTexts().filter(text => !existing.has(text.toLocaleLowerCase()));
+      } catch (error) {
+        showToast(`تعذر قراءة النصوص المحلية أو Supabase: ${error.message}`, 'error');
+        return;
+      }
+      if (!texts.length) {
+        showToast('لا توجد نصوص عاجلة محلية جديدة للاستيراد');
+        return;
+      }
+      try {
+        downloadLocalBackup('sportzon-legacy-breaking-news', [STORAGE_KEY]);
+        const token = await getAdminAccessToken();
+        let imported = 0;
+        for (const text of texts) {
+          if (await window.SZArticleStore.insertBreakingTextIfMissing(text, token)) imported++;
+        }
+        breakingItems = await window.SZArticleStore.listBreakingAdmin(token);
+        showToast(`تم استيراد ${imported} نصاً؛ بقيت النسخة المحلية دون حذف`);
+      } catch (error) {
+        showToast(`توقف استيراد النصوص دون حذف البيانات المحلية: ${error.message}`, 'error');
+      }
       renderAdminDashboard();
     }
 
     function handleAddMatch(event) {
       event.preventDefault();
+      if (!ensureAdminAccess()) return;
       const home = document.getElementById('match-input-home').value.trim();
       const away = document.getElementById('match-input-away').value.trim();
       const homeScore = parseInt(document.getElementById('match-input-home-score').value) || 0;
@@ -828,6 +1230,7 @@
     }
 
     function handleDeleteMatch(index) {
+      if (!ensureAdminAccess()) return;
       const data = getAdminData();
       if (Array.isArray(data.matches)) {
         data.matches.splice(index, 1);
@@ -843,26 +1246,16 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      populateAdminCategoryControls();
+      document.getElementById('form-admin-login').addEventListener('submit', handleAdminLogin);
+      document.getElementById('admin-logout').addEventListener('click', handleAdminLogout);
+      document.getElementById('btn-cancel-edit-news').addEventListener('click', resetArticleForm);
+      document.getElementById('btn-import-legacy-articles').addEventListener('click', handleImportLegacyArticles);
+      document.getElementById('btn-import-legacy-ticker').addEventListener('click', handleImportLegacyTicker);
       const newsFilter = document.getElementById('news-filter-category');
       if (newsFilter) newsFilter.addEventListener('change', renderAdminDashboard);
-      fetch('/data/sportsData.json')
-        .then(response => {
-          if (!response.ok) throw new Error(`Unable to load sportsData.json (${response.status})`);
-          return response.json();
-        })
-        .then(data => {
-          if (!data || !Array.isArray(data.news)) throw new Error('sportsData.json must contain a news array');
-          SPORTS_DATA = data;
-          renderAdminDashboard();
-        })
-        .catch(error => {
-          console.error('Failed to load canonical sports news:', error);
-          showToast('تعذر تحميل ملف الأخبار الأساسي', 'error');
-          renderAdminDashboard();
-        });
 
       document.getElementById('btn-export-json').onclick = () => {
+        if (!ensureAdminAccess()) return;
         const data = getAdminData();
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -870,21 +1263,62 @@
         a.href = url;
         a.download = 'sz_sports_data_v5.json';
         a.click();
-        showToast("تم تصوير وتنزيل ملف البيانات JSON بنجاح");
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('تم تصدير نسخة البيانات المحلية');
       };
 
       document.getElementById('btn-reset-data').onclick = () => {
-        if (confirm("هل أنت تأكد من إجبار إعادة ضبط كلاً من الأخبار المحلية واستبدال البيانات المصنعة؟")) {
-          localStorage.removeItem(STORAGE_KEY);
-          localStorage.removeItem(MANUAL_POSTS_KEY);
-          try {
-            window.dispatchEvent(new Event('storage'));
-          } catch (e) {}
-          showToast("تمت إعادة ضبط البيانات بنجاح", "warning");
-          setTimeout(() => location.reload(), 800);
+        if (!ensureAdminAccess()) return;
+        if (!confirm('ستُعاد بيانات الشريط والمباريات المحلية إلى البيانات الأساسية مع الاحتفاظ بكل المقالات المحلية. هل تريد المتابعة؟')) return;
+        try {
+          const savedData = parseLocalJSON(STORAGE_KEY, {});
+          const resetData = {
+            ...SPORTS_DATA,
+            ...savedData,
+            news: Array.isArray(savedData.news) ? savedData.news : [],
+            ticker: SPORTS_DATA.ticker || [],
+            matches: SPORTS_DATA.matches || []
+          };
+          saveAdminData(resetData);
+          window.dispatchEvent(new Event('storage'));
+          showToast('تمت إعادة ضبط البيانات المحلية مع الاحتفاظ بالمقالات القديمة');
+          renderAdminDashboard();
+        } catch (error) {
+          showToast(`تعذر إعادة الضبط دون المخاطرة ببيانات المقالات: ${error.message}`, 'error');
         }
       };
+
+      try {
+        if (!window.SZ_SUPABASE || !window.supabase?.createClient) {
+          throw new Error('تعذر تحميل إعدادات Supabase Auth');
+        }
+        adminClient = window.supabase.createClient(
+          window.SZ_SUPABASE.url,
+          window.SZ_SUPABASE.publishableKey,
+          { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }
+        );
+        adminClient.auth.onAuthStateChange((_event, session) => {
+          adminSession = session;
+          if (!session) showAdminLogin();
+          else if (!isAdminSession(session)) {
+            showAdminLogin();
+            setTimeout(() => adminClient.auth.signOut(), 0);
+          }
+        });
+        adminClient.auth.getSession().then(async ({ data, error }) => {
+          if (error) throw error;
+          if (data.session) await activateAdminSession(data.session);
+          else showAdminLogin();
+        }).catch(error => {
+          showAdminLogin();
+          showLoginMessage(`تعذر التحقق من الجلسة: ${error.message}`);
+        });
+      } catch (error) {
+        showAdminLogin();
+        showLoginMessage(`${error.message}. تحقق من تحميل SDK وإعداد Supabase.`);
+      }
     });
   </script>
+  </div>
 </body>
 </html>

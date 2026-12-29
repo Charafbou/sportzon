@@ -312,6 +312,12 @@ body.sz-home .sz-league-nav {
   animation: sz-pulse 1.4s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .sz-breaking-label span {
+    animation: none;
+  }
+}
+
 .sz-breaking-headline {
   min-width: 0;
   overflow: hidden;

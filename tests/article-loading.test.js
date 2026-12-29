@@ -10,6 +10,9 @@ const categoriesConfigSource = readFileSync(new URL('../js/categories-config.js'
 const indexSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const newsSource = readFileSync(new URL('../news.html', import.meta.url), 'utf8');
 const adminSource = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const articleStoreSource = readFileSync(new URL('../js/article-store.js', import.meta.url), 'utf8');
+const articlesSecuritySQL = readFileSync(new URL('../supabase/articles-security.sql', import.meta.url), 'utf8');
+const breakingNewsSecuritySQL = readFileSync(new URL('../supabase/breaking-news-security.sql', import.meta.url), 'utf8');
 const adminScriptSource = adminSource
   .split('<script src="./js/categories-config.js"></script>')[1]
   .split('</script>')[0]
@@ -28,6 +31,9 @@ function createNode() {
     style: {},
     innerHTML: '',
     value: '',
+    textContent: '',
+    checked: false,
+    disabled: false,
     hidden: false,
     classList: {
       toggle(name, force) { classStates[name] = force; },
@@ -42,7 +48,17 @@ function createNode() {
   };
 }
 
-function createPage({ page = '', articleId = '', payload, storage = {} }) {
+function createPage({
+  page = '',
+  articleId = '',
+  payload,
+  storage = {},
+  publishedArticles = [],
+  breakingItems = [],
+  articleStoreError = null,
+  breakingStoreError = null,
+  reducedMotion = false
+}) {
   const nodes = {
     mainHomeView: createNode(),
     singleArticleView: createNode(),
@@ -55,6 +71,9 @@ function createPage({ page = '', articleId = '', payload, storage = {} }) {
     homeNewsLayout: createNode(),
     videos: createNode(),
     tickerMatchesSection: createNode(),
+    breakingNewsStrip: createNode(),
+    breakingNewsHeadline: createNode(),
+    articleDataStatus: createNode(),
     matchScheduleWidget: createNode(),
     standingsWidget: createNode(),
     categoryFilterSelect: createNode(),
@@ -66,10 +85,23 @@ function createPage({ page = '', articleId = '', payload, storage = {} }) {
   const documentEvents = {};
   const errors = [];
   const requests = [];
+  const intervals = [];
+  const breakingState = { items: breakingItems, error: breakingStoreError };
   const window = {
     addEventListener() {},
     scrollTo() {},
-    open() {}
+    open() {},
+    matchMedia() { return { matches: reducedMotion }; },
+    SZArticleStore: {
+      listPublished() {
+        return articleStoreError ? Promise.reject(articleStoreError) : Promise.resolve(publishedArticles);
+      },
+      listBreakingActive() {
+        return breakingState.error
+          ? Promise.reject(breakingState.error)
+          : Promise.resolve(breakingState.items.filter(item => item.is_active === true));
+      }
+    }
   };
   runInNewContext(categoriesConfigSource, { window });
   const button = dataset => {
@@ -86,9 +118,12 @@ function createPage({ page = '', articleId = '', payload, storage = {} }) {
   const sportButtons = categories.otherSports.map(item => button({ otherSport: item.id }));
   const sectionLinks = categories.primarySections.map(item => button({ primarySection: item.id }));
   const document = {
-    body: { dataset: { page } },
+    body: { dataset: { page }, hidden: false },
     readyState: 'loading',
-    getElementById(id) { return nodes[id] || null; },
+    getElementById(id) {
+      if (id === 'article-data-status') return nodes.articleDataStatus;
+      return nodes[id] || null;
+    },
     querySelector(selector) { return selector === '.sz-league-nav' ? nodes.leagueNavContainer : null; },
     querySelectorAll(selector) {
       return {
@@ -138,21 +173,89 @@ function createPage({ page = '', articleId = '', payload, storage = {} }) {
     Date,
     Promise,
     Map,
-    Set
+    Set,
+    setInterval(callback, delay) {
+      const interval = { callback, delay };
+      intervals.push(interval);
+      return interval;
+    },
+    clearInterval() {}
   });
   documentEvents.DOMContentLoaded();
 
-  return { nodes, errors, requests, window, controls: { leagueButtons, quickCategoryButtons, tournamentButtons, sectionLinks } };
+  return {
+    nodes,
+    errors,
+    requests,
+    intervals,
+    breakingState,
+    documentEvents,
+    window,
+    controls: { leagueButtons, quickCategoryButtons, tournamentButtons, sectionLinks }
+  };
 }
 
-function createAdminPage() {
+async function createAdminPage(options = {}) {
   const nodes = new Map();
+  const documentEvents = {};
   const makeNode = () => {
     const node = createNode();
-    node.appendChild = () => {};
+    node.children = [];
+    node.appendChild = child => node.children.push(child);
     node.remove = () => {};
     node.reset = () => {};
+    node.scrollIntoView = () => {};
     return node;
+  };
+  const store = {
+    articles: [],
+    breaking: options.breaking || [],
+    async listAdmin() { return [...this.articles]; },
+    async listBreakingAdmin() { return [...this.breaking]; },
+    async save(article) {
+      const current = this.articles.find(item => String(item.id) === String(article.id));
+      const saved = { ...(current || {}), ...article, created_at: current?.created_at || new Date().toISOString() };
+      this.articles = [saved, ...this.articles.filter(item => String(item.id) !== String(saved.id))];
+      return saved;
+    },
+    async update(id, changes) {
+      const index = this.articles.findIndex(item => String(item.id) === String(id));
+      if (index < 0) throw new Error('article missing');
+      this.articles[index] = { ...this.articles[index], ...changes };
+      return this.articles[index];
+    },
+    async remove(id) {
+      const removed = this.articles.find(item => String(item.id) === String(id));
+      this.articles = this.articles.filter(item => String(item.id) !== String(id));
+      return removed;
+    },
+    async insertIfMissing(article) {
+      if (this.articles.some(item => String(item.id) === String(article.id))) return { inserted: false };
+      this.articles.push(article);
+      return { inserted: true, article };
+    },
+    async insertBreakingTextIfMissing(text) {
+      const normalized = text.trim().toLowerCase();
+      if (this.breaking.some(item => item.text.trim().toLowerCase() === normalized)) return false;
+      this.breaking.push({ id: String(this.breaking.length + 1), text, is_active: true });
+      return true;
+    },
+    async addBreakingText(text) {
+      const item = { id: String(this.breaking.length + 1), text, is_active: true };
+      this.breaking.push(item);
+      return item;
+    },
+    async updateBreaking(id, changes) {
+      const index = this.breaking.findIndex(item => String(item.id) === String(id));
+      if (index < 0) throw new Error('breaking item missing');
+      this.breaking[index] = { ...this.breaking[index], ...changes };
+      return this.breaking[index];
+    },
+    async removeBreaking(id) {
+      const item = this.breaking.find(row => String(row.id) === String(id));
+      this.breaking = this.breaking.filter(row => String(row.id) !== String(id));
+      return item;
+    }
   };
   const document = {
     getElementById(id) {
@@ -160,7 +263,14 @@ function createAdminPage() {
       return nodes.get(id);
     },
     createElement() { return makeNode(); },
-    addEventListener() {}
+    querySelector(selector) {
+      if (selector === '#form-publish-news button[type="submit"]') {
+        if (!nodes.has('article-submit')) nodes.set('article-submit', makeNode());
+        return nodes.get('article-submit');
+      }
+      return null;
+    },
+    addEventListener(type, handler) { documentEvents[type] = handler; }
   };
   const values = new Map();
   const localStorage = {
@@ -168,17 +278,44 @@ function createAdminPage() {
     setItem(key, value) { values.set(key, String(value)); },
     removeItem(key) { values.delete(key); }
   };
-  const window = { dispatchEvent() {} };
+  const defaultSession = {
+    access_token: 'test-access-token',
+    user: { id: 'admin-user', email: 'admin@example.test', app_metadata: { role: 'admin' } }
+  };
+  const currentSession = Object.prototype.hasOwnProperty.call(options, 'session') ? options.session : defaultSession;
+  const auth = {
+    async getSession() { return { data: { session: currentSession }, error: null }; },
+    async signInWithPassword() { return { data: { session: currentSession }, error: null }; },
+    async signOut() { return { error: null }; },
+    onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; }
+  };
+  const window = {
+    dispatchEvent() {},
+    prompt: options.prompt || (() => 'Edited ticker text'),
+    SZ_SUPABASE: { url: 'https://supabase.example.test', publishableKey: 'sb_publishable_test' },
+    SZArticleStore: store,
+    supabase: { createClient() { return { auth }; } }
+  };
   runInNewContext(categoriesConfigSource, { window });
   const context = {
     document,
     window,
     localStorage,
     console: { error() {} },
-    setTimeout() {}
+    fetch: async () => ({ ok: true, json: async () => publishedSportsData }),
+    confirm: () => true,
+    setTimeout() {},
+    Date,
+    Math,
+    Map,
+    Set,
+    Promise,
+    Event
   };
   runInNewContext(adminScriptSource, context);
-  return { context, nodes, values, window };
+  documentEvents.DOMContentLoaded();
+  for (let index = 0; index < 5; index++) await settle();
+  return { context, nodes, values, window, store };
 }
 
 function settle() {
@@ -191,6 +328,107 @@ test('non-admin article loaders use the canonical sports data path', () => {
   assert.ok(appBundleSource.includes("fetch('/data/sportsData.json'"));
   assert.ok(!appSource.includes(legacyFilename));
   assert.ok(!appBundleSource.includes(legacyFilename));
+});
+
+test('homepage combines published Supabase articles with the retained canonical news file', async () => {
+  const cloudArticle = {
+    id: 'cloud-article',
+    title: 'Shared Supabase article',
+    content: 'Shared content',
+    summary: 'Shared summary',
+    image: 'https://example.test/cloud.jpg',
+    category: 'الدوري الإنجليزي',
+    isHero: true,
+    isManual: true,
+    published: true
+  };
+  const app = createPage({ payload: { news: [] }, publishedArticles: [cloudArticle] });
+
+  await settle();
+
+  assert.ok(app.nodes.heroArticleContainer.innerHTML.includes('Shared Supabase article'));
+  assert.ok(app.nodes.heroArticleContainer.innerHTML.includes('Shared summary'));
+  assert.ok(app.requests.some(request => request.url === '/data/sportsData.json'));
+});
+
+test('breaking strip is independent, text-only, and hidden when no active rows exist', async () => {
+  const app = createPage({
+    payload: {
+      news: [{ id: 'article-breaking', title: 'Article checkbox only', isBreaking: true, isManual: true }]
+    },
+    breakingItems: [
+      { id: 'active', text: 'Independent breaking text', is_active: true },
+      { id: 'inactive', text: 'Must stay hidden', is_active: false }
+    ]
+  });
+
+  await settle();
+
+  assert.equal(app.nodes.breakingNewsStrip.hidden, false);
+  assert.equal(app.nodes.breakingNewsHeadline.textContent, 'Independent breaking text');
+  assert.equal(app.nodes.breakingNewsHeadline.onclick, undefined, 'breaking text is not an article link');
+
+  const empty = createPage({ payload: { news: [] }, breakingItems: [] });
+  await settle();
+  assert.equal(empty.nodes.breakingNewsStrip.hidden, true);
+  assert.equal(empty.nodes.breakingNewsHeadline.textContent, '');
+});
+
+test('breaking strip keeps the last successful response after a refresh failure', async () => {
+  const app = createPage({
+    payload: { news: [] },
+    breakingItems: [{ id: 'active', text: 'Last good item', is_active: true }]
+  });
+  await settle();
+  app.breakingState.error = new Error('temporary outage');
+  app.intervals.find(interval => interval.delay === 60000).callback();
+  await settle();
+
+  assert.equal(app.nodes.breakingNewsHeadline.textContent, 'Last good item');
+  assert.equal(app.nodes.breakingNewsStrip.hidden, false);
+
+  app.breakingState.error = null;
+  app.breakingState.items = [{ id: 'recovered', text: 'Recovered item', is_active: true }];
+  app.intervals.find(interval => interval.delay === 60000).callback();
+  await settle();
+  assert.equal(app.nodes.breakingNewsHeadline.textContent, 'Recovered item');
+});
+
+test('breaking items rotate when motion is allowed and stay still for reduced-motion users', async () => {
+  const items = [
+    { id: 'first', text: 'First item', is_active: true },
+    { id: 'second', text: 'Second item', is_active: true }
+  ];
+  const animated = createPage({ payload: { news: [] }, breakingItems: items });
+  await settle();
+  const rotation = animated.intervals.find(interval => interval.delay === 7000);
+  assert.ok(rotation);
+  rotation.callback();
+  assert.equal(animated.nodes.breakingNewsHeadline.textContent, 'Second item');
+
+  const reduced = createPage({
+    payload: { news: [] },
+    breakingItems: items,
+    reducedMotion: true
+  });
+  await settle();
+  assert.equal(reduced.intervals.some(interval => interval.delay === 7000), false);
+});
+
+test('admin direct access shows login and rejects authenticated non-admin users', async () => {
+  const anonymous = await createAdminPage({ session: null });
+  assert.equal(anonymous.nodes.get('admin-login').classList.states.hidden, false);
+  assert.equal(anonymous.nodes.get('admin-dashboard').classList.states.hidden, true);
+
+  const nonAdmin = await createAdminPage({
+    session: {
+      access_token: 'non-admin-token',
+      user: { id: 'ordinary-user', app_metadata: { role: 'editor' } }
+    }
+  });
+  assert.equal(nonAdmin.nodes.get('admin-login').classList.states.hidden, false);
+  assert.equal(nonAdmin.nodes.get('admin-dashboard').classList.states.hidden, true);
+  assert.match(nonAdmin.nodes.get('admin-login-error').textContent, /لا يملك صلاحية مسؤول/);
 });
 
 test('shared category config owns competition, section, sport, and page filter options', () => {
@@ -322,8 +560,8 @@ test('tournament sub-filter and quick categories stay synchronized while filteri
   assert.equal(app.controls.quickCategoryButtons.find(button => button.dataset.filterLeague === 'PL').classList.states['is-active'], true);
 });
 
-test('admin category controls publish, filter, and edit canonical competition and section metadata', () => {
-  const { context, nodes, values, window } = createAdminPage();
+test('admin category controls save, filter, and edit database articles without touching the ticker', async () => {
+  const { context, nodes, values, window, store } = await createAdminPage();
   const categories = window.SZ_CATEGORIES;
   context.populateAdminCategoryControls();
   [
@@ -335,12 +573,16 @@ test('admin category controls publish, filter, and edit canonical competition an
 
   const publishOptions = nodes.get('news-input-category').innerHTML;
   const filterOptions = nodes.get('news-filter-category').innerHTML;
-  for (const category of categories.articleCategories) {
-    assert.ok(publishOptions.includes(`value="${category.id}"`), `${category.id} is available for publishing`);
-    assert.ok(filterOptions.includes(`value="${category.id}"`), `${category.id} is available for filtering`);
+  const mappedCategories = categories.articleCategories
+    .map(category => context.adminCategoryFor(category.id))
+    .filter(Boolean);
+  assert.ok(mappedCategories.length > 0);
+  for (const adminCategory of mappedCategories) {
+    assert.ok(publishOptions.includes(`value="${adminCategory.id}"`), `${adminCategory.id} is available for publishing`);
+    assert.ok(filterOptions.includes(`value="${adminCategory.id}"`), `${adminCategory.id} is available for filtering`);
   }
   assert.ok(adminSource.indexOf('js/categories-config.js') < adminSource.indexOf('const SZ_CATEGORIES = window.SZ_CATEGORIES'));
-  assert.match(adminSource, /fetch\('\/data\/sportsData\.json'\)/);
+  assert.match(adminSource, /fetch\('\/data\/sportsData\.json'/);
 
   nodes.get('news-input-category').value = 'conference-league';
   nodes.get('news-input-title').value = 'Conference League report';
@@ -351,15 +593,18 @@ test('admin category controls publish, filter, and edit canonical competition an
   nodes.get('news-input-summary').value = 'A concise summary';
   nodes.get('news-input-content').value = 'The full story';
   nodes.get('news-input-is-hero').checked = false;
-  context.handlePublishNews({ preventDefault() {} });
+  await context.handlePublishNews({ preventDefault() {} });
 
-  const published = JSON.parse(values.get('sz_manual_posts'))[0];
+  const published = store.articles[0];
   assert.equal(published.category, 'دوري المؤتمر الأوروبي');
   assert.equal(published.categorySlug, 'conference-league');
   assert.equal(published.league, 'conference-league');
   assert.equal(published.title, 'Conference League report');
   assert.equal(published.sourceUrl, 'https://example.test/source');
   assert.equal(published.content, 'The full story');
+  assert.equal(published.isBreaking, false);
+  assert.equal(store.breaking.length, 0, 'article publishing does not add a breaking-news item');
+  assert.equal(values.has('sz_manual_posts'), false, 'new articles are not persisted to localStorage');
   assert.match(nodes.get('admin-news-list').innerHTML, /data-edit-article-category=/);
 
   nodes.get('news-filter-category').value = 'conference-league';
@@ -369,8 +614,8 @@ test('admin category controls publish, filter, and edit canonical competition an
   context.renderAdminDashboard();
   assert.doesNotMatch(nodes.get('admin-news-list').innerHTML, /Conference League report/);
 
-  context.handleEditNewsCategory(published.id, 'volleyball');
-  const edited = JSON.parse(values.get('sz_manual_posts'))[0];
+  await context.handleEditNewsCategory(published.id, 'volleyball');
+  const edited = store.articles[0];
   assert.equal(edited.category, 'كرة الطائرة');
   assert.equal(edited.categorySlug, 'volleyball');
   assert.equal(edited.league, 'volleyball');
@@ -378,14 +623,83 @@ test('admin category controls publish, filter, and edit canonical competition an
   assert.equal(edited.title, published.title);
   assert.equal(edited.content, published.content);
   assert.equal(categories.matchesArticleCategory(edited, 'volleyball'), true);
-  context.handleEditNewsCategory(published.id, 'morocco');
-  const moroccoEdited = JSON.parse(values.get('sz_manual_posts'))[0];
+
+  context.handleEditNews(published.id);
+  nodes.get('news-input-category').value = 'conference-league';
+  await context.handlePublishNews({ preventDefault() {} });
+  assert.equal(store.articles[0].sport, null, 'changing to a non-sport category clears the prior sport value');
+
+  await context.handleEditNewsCategory(published.id, 'morocco');
+  const moroccoEdited = store.articles[0];
   assert.equal(moroccoEdited.category, 'المنتخب المغربي');
-  assert.equal(moroccoEdited.categorySlug, 'morocco');
-  assert.equal(moroccoEdited.league, 'morocco');
-  assert.equal(moroccoEdited.sport, undefined);
+  assert.equal(moroccoEdited.categorySlug, 'morocco-national-team');
+  assert.equal(moroccoEdited.league, 'morocco-national-team');
+  assert.equal(moroccoEdited.sport, null);
   assert.equal(moroccoEdited.sourceUrl, published.sourceUrl);
   assert.equal(categories.matchesArticleCategory(moroccoEdited, 'morocco'), true);
+
+  context.handleEditNews(published.id);
+  nodes.get('news-input-image').value = '';
+  nodes.get('news-input-author').value = '';
+  nodes.get('news-input-source').value = '';
+  nodes.get('news-input-keywords').value = '';
+  nodes.get('news-input-summary').value = '';
+  await context.handlePublishNews({ preventDefault() {} });
+  const savedAgain = store.articles[0];
+  assert.equal(savedAgain.image, published.image);
+  assert.equal(savedAgain.author, published.author);
+  assert.equal(savedAgain.sourceUrl, published.sourceUrl);
+  assert.equal(savedAgain.keywords, published.keywords);
+  assert.equal(savedAgain.summary, published.summary);
+});
+
+test('admin article save displays REST failures and never reports success', async () => {
+  const { context, nodes, store } = await createAdminPage();
+  context.populateAdminCategoryControls();
+  [
+    'news-input-category', 'news-input-title', 'news-input-image',
+    'news-input-summary', 'news-input-content'
+  ].forEach(id => context.document.getElementById(id));
+  nodes.get('news-input-category').value = 'conference-league';
+  nodes.get('news-input-title').value = 'Article title';
+  nodes.get('news-input-image').value = 'https://example.test/article.jpg';
+  nodes.get('news-input-summary').value = 'Summary';
+  nodes.get('news-input-content').value = 'Content';
+  store.save = async () => {
+    const error = new Error('لم يجد Supabase الجدول أو العمود المطلوب (404)');
+    error.status = 404;
+    throw error;
+  };
+
+  await context.handlePublishNews({ preventDefault() {} });
+
+  const messages = nodes.get('toast-container').children.map(toast => toast.children[1].textContent);
+  assert.ok(messages.some(message => /تعذر حفظ المقال في قاعدة البيانات/.test(message)));
+  assert.equal(messages.some(message => /تم حفظ المقال في Supabase بنجاح/.test(message)), false);
+});
+
+test('admin breaking-news controls create, edit, toggle, and delete independent rows', async () => {
+  const { context, nodes, store } = await createAdminPage({
+    breaking: [{ id: 'existing', text: 'Existing ticker', is_active: true }]
+  });
+  context.document.getElementById('ticker-input-text');
+  nodes.get('ticker-input-text').value = 'New ticker';
+
+  await context.handleAddTickerItem({ preventDefault() {} });
+  assert.equal(store.articles.length, 0);
+  assert.equal(store.breaking.length, 2);
+
+  await context.handleToggleTicker('existing', 'true');
+  assert.equal(store.breaking.find(item => item.id === 'existing').is_active, false);
+  await context.handleToggleTicker('existing', 'false');
+  assert.equal(store.breaking.find(item => item.id === 'existing').is_active, true);
+
+  await context.handleEditTicker('existing');
+  assert.equal(store.breaking.find(item => item.id === 'existing').text, 'Edited ticker text');
+
+  await context.handleDeleteTicker('2');
+  assert.equal(store.breaking.some(item => item.id === '2'), false);
+  assert.equal(store.articles.length, 0);
 });
 
 test('canonical sports data contains only the retained manual articles, with no demo news', () => {
