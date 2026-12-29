@@ -8,6 +8,7 @@ const appSource = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8')
 const appBundleSource = readFileSync(new URL('../js/app-bundle.js', import.meta.url), 'utf8');
 const categoriesConfigSource = readFileSync(new URL('../js/categories-config.js', import.meta.url), 'utf8');
 const indexSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const styleSource = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
 const newsSource = readFileSync(new URL('../news.html', import.meta.url), 'utf8');
 const adminSource = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 const articleStoreSource = readFileSync(new URL('../js/article-store.js', import.meta.url), 'utf8');
@@ -358,6 +359,7 @@ test('breaking strip is independent, text-only, and hidden when no active rows e
     },
     breakingItems: [
       { id: 'active', text: 'Independent breaking text', is_active: true },
+      { id: 'active-two', text: 'Second active headline', is_active: true },
       { id: 'inactive', text: 'Must stay hidden', is_active: false }
     ]
   });
@@ -365,13 +367,17 @@ test('breaking strip is independent, text-only, and hidden when no active rows e
   await settle();
 
   assert.equal(app.nodes.breakingNewsStrip.hidden, false);
-  assert.equal(app.nodes.breakingNewsHeadline.textContent, 'Independent breaking text');
+  assert.match(app.nodes.breakingNewsHeadline.innerHTML, /Independent breaking text/);
+  assert.match(app.nodes.breakingNewsHeadline.innerHTML, /Second active headline/);
+  assert.doesNotMatch(app.nodes.breakingNewsHeadline.innerHTML, /Must stay hidden/);
+  assert.equal((app.nodes.breakingNewsHeadline.innerHTML.match(/Independent breaking text/g) || []).length, 2);
+  assert.match(app.nodes.breakingNewsHeadline.innerHTML, /aria-hidden="true"/);
   assert.equal(app.nodes.breakingNewsHeadline.onclick, undefined, 'breaking text is not an article link');
 
   const empty = createPage({ payload: { news: [] }, breakingItems: [] });
   await settle();
   assert.equal(empty.nodes.breakingNewsStrip.hidden, true);
-  assert.equal(empty.nodes.breakingNewsHeadline.textContent, '');
+  assert.equal(empty.nodes.breakingNewsHeadline.innerHTML, '');
 });
 
 test('breaking strip keeps the last successful response after a refresh failure', async () => {
@@ -384,35 +390,32 @@ test('breaking strip keeps the last successful response after a refresh failure'
   app.intervals.find(interval => interval.delay === 60000).callback();
   await settle();
 
-  assert.equal(app.nodes.breakingNewsHeadline.textContent, 'Last good item');
+  assert.match(app.nodes.breakingNewsHeadline.innerHTML, /Last good item/);
   assert.equal(app.nodes.breakingNewsStrip.hidden, false);
 
   app.breakingState.error = null;
   app.breakingState.items = [{ id: 'recovered', text: 'Recovered item', is_active: true }];
   app.intervals.find(interval => interval.delay === 60000).callback();
   await settle();
-  assert.equal(app.nodes.breakingNewsHeadline.textContent, 'Recovered item');
+  assert.match(app.nodes.breakingNewsHeadline.innerHTML, /Recovered item/);
 });
 
-test('breaking items rotate when motion is allowed and stay still for reduced-motion users', async () => {
-  const items = [
-    { id: 'first', text: 'First item', is_active: true },
-    { id: 'second', text: 'Second item', is_active: true }
-  ];
-  const animated = createPage({ payload: { news: [] }, breakingItems: items });
-  await settle();
-  const rotation = animated.intervals.find(interval => interval.delay === 7000);
-  assert.ok(rotation);
-  rotation.callback();
-  assert.equal(animated.nodes.breakingNewsHeadline.textContent, 'Second item');
-
-  const reduced = createPage({
+test('breaking ticker markup and styles provide a fixed badge and seamless reduced-motion-aware marquee', async () => {
+  const app = createPage({
     payload: { news: [] },
-    breakingItems: items,
-    reducedMotion: true
+    breakingItems: [{ id: 'active', text: '<مهم> & عاجل', is_active: true }]
   });
   await settle();
-  assert.equal(reduced.intervals.some(interval => interval.delay === 7000), false);
+
+  assert.match(indexSource, /class="sz-breaking-label"[^>]*>[\s\S]*?عاجل/);
+  assert.match(app.nodes.breakingNewsHeadline.innerHTML, /&lt;مهم&gt; &amp; عاجل/);
+  assert.match(app.nodes.breakingNewsHeadline.innerHTML, /aria-hidden="true"/);
+  assert.match(styleSource, /animation:\s*sz-breaking-marquee 35s linear infinite/);
+  assert.match(styleSource, /from\s*\{\s*transform:\s*translateX\(-50%\)/);
+  assert.match(styleSource, /to\s*\{\s*transform:\s*translateX\(0\)/);
+  assert.match(styleSource, /min-width:\s*100cqi/);
+  assert.match(styleSource, /\.sz-breaking-viewport:hover \.sz-breaking-track\s*\{\s*animation-play-state:\s*paused/);
+  assert.match(styleSource, /@media \(prefers-reduced-motion: reduce\)/);
 });
 
 test('admin direct access shows login and rejects authenticated non-admin users', async () => {
