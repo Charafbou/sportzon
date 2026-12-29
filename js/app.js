@@ -30,8 +30,6 @@
   let publishedArticles = [];
   let breakingNewsItems = [];
   let breakingNewsLoaded = false;
-  let breakingNewsIndex = 0;
-  let breakingRotationTimer = null;
   const dataSourceErrors = new Map();
   let newsLoading = true;
 
@@ -248,14 +246,24 @@
     const headline = document.getElementById('breakingNewsHeadline');
     if (!strip || !headline) return;
 
-    const item = breakingNewsItems.length
-      ? breakingNewsItems[breakingNewsIndex % breakingNewsItems.length]
-      : null;
-    const visible = breakingNewsLoaded && Boolean(item);
+    const activeItems = breakingNewsItems.filter(item =>
+      item && item.is_active === true && typeof item.text === 'string' && item.text.trim()
+    );
+    const visible = breakingNewsLoaded && activeItems.length > 0;
     strip.hidden = !visible;
     strip.classList.toggle('hidden', !visible);
-    headline.textContent = visible ? item.text : '';
-    headline.setAttribute('aria-label', visible ? item.text : 'لا توجد أخبار عاجلة نشطة');
+    if (!visible) {
+      headline.innerHTML = '';
+      return;
+    }
+
+    const itemsMarkup = activeItems
+      .map(item => `<span class="sz-breaking-item" role="listitem">${escapeHTML(item.text.trim())}</span>`)
+      .join('');
+    headline.innerHTML = `
+      <div class="sz-breaking-group" role="list" aria-label="الأخبار العاجلة">${itemsMarkup}</div>
+      <div class="sz-breaking-group" aria-hidden="true">${itemsMarkup}</div>
+    `;
   }
 
   function renderDataSourceStatus() {
@@ -278,23 +286,6 @@
     renderDataSourceStatus();
   }
 
-  function reducedMotionPreferred() {
-    return typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-
-  function updateBreakingRotation() {
-    if (breakingRotationTimer) {
-      clearInterval(breakingRotationTimer);
-      breakingRotationTimer = null;
-    }
-    if (breakingNewsItems.length < 2 || reducedMotionPreferred() || typeof setInterval !== 'function') return;
-    breakingRotationTimer = setInterval(() => {
-      breakingNewsIndex = (breakingNewsIndex + 1) % breakingNewsItems.length;
-      renderBreakingHeadline();
-    }, 7000);
-  }
-
   async function refreshBreakingNews() {
     try {
       const store = window.SZArticleStore;
@@ -303,14 +294,10 @@
       }
       const latest = await store.listBreakingActive();
       if (!Array.isArray(latest)) throw new Error('استجابة الشريط العاجل غير صالحة');
-      const currentId = breakingNewsItems[breakingNewsIndex]?.id;
       breakingNewsItems = latest;
-      const sameIndex = breakingNewsItems.findIndex(item => String(item.id) === String(currentId));
-      breakingNewsIndex = sameIndex >= 0 ? sameIndex : 0;
       breakingNewsLoaded = true;
       clearDataSourceError('breaking');
       renderBreakingHeadline();
-      updateBreakingRotation();
     } catch (error) {
       setDataSourceError('breaking', 'تعذر تحديث الشريط العاجل؛ نحتفظ بآخر محتوى تم تحميله.', error);
       if (!breakingNewsLoaded) {
