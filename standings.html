@@ -73,7 +73,8 @@
         <h2>📊 جدول الترتيب</h2>
         <span id="currentLeagueStandingsTitle" class="league-title">الدوري الإنجليزي 🏴</span>
       </div>
-      <div id="standingsTableContainer">
+      <p id="standings-scroll-hint" class="standings-scroll-hint">↔ اسحب الجدول أفقياً لعرض جميع الإحصائيات</p>
+      <div id="standingsTableContainer" role="region" aria-label="جدول ترتيب الدوري" aria-describedby="standings-scroll-hint" tabindex="0">
         <div class="standings-head" role="row">
           <span role="columnheader">#</span>
           <span class="standings-crest-heading" role="columnheader">الشعار</span>
@@ -82,7 +83,8 @@
           <span class="standings-extra" role="columnheader">فاز</span>
           <span class="standings-extra" role="columnheader">تعادل</span>
           <span class="standings-extra" role="columnheader">خسر</span>
-          <span class="standings-extra" role="columnheader">فارق</span>
+          <span class="standings-extra" role="columnheader">الأهداف</span>
+          <span class="standings-extra" role="columnheader">فارق الأهداف</span>
           <span role="columnheader">النقاط (PTS)</span>
         </div>
         <div id="standingsTableBody"></div>
@@ -114,6 +116,7 @@
   <div id="szToast" class="toast" role="status" aria-live="polite"></div>
   <script src="./js/supabase-config.js?v=1" defer></script>
   <script src="./js/article-store.js?v=1" defer></script>
+  <script src="./js/categories-config.js?v=3.3" defer></script>
   <script src="./js/app.js" defer></script>
 </body>
 </html>
