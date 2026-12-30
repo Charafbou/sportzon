@@ -1,0 +1,29 @@
+:root { color-scheme: light; font-family: Tahoma, Arial, sans-serif; color: #10294a; background: #f2f4f7; }
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.6; }
+a { color: #07578d; }
+a:focus-visible { outline: 3px solid #e11d33; outline-offset: 3px; }
+.hub-wrap { max-width: 1200px; margin: auto; padding: 0 20px; }
+.hub-header { background: #10294a; color: white; }
+.hub-header .hub-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; padding-bottom: 16px; }
+.brand { color: white; font-size: 1.5rem; font-weight: 900; text-decoration: none; direction: ltr; }
+.brand span { color: #ff5264; }
+.hub-header nav { display: flex; flex-wrap: wrap; gap: 18px; }
+.hub-header nav a { color: white; }
+.competition-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 24px 0; }
+.competition-card, .hub-panel { background: white; border: 1px solid #dce3eb; border-radius: 12px; padding: 18px; }
+.competition-card { display: block; color: #10294a; font-weight: bold; text-decoration: none; }
+.competition-card:hover { border-color: #e11d33; }
+.competition-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 20px; align-items: start; }
+.competition-layout[hidden] { display: none; }
+.hub-panel { margin-bottom: 18px; }
+h2 { font-size: 1.1rem; margin: 0 0 14px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; min-width: 520px; width: 100%; text-align: right; }
+th, td { padding: 8px; border-bottom: 1px solid #e7ebf0; }
+.hub-match, .hub-article { padding: 10px 0; border-top: 1px solid #e7ebf0; overflow-wrap: anywhere; }
+.hub-match time { display: block; color: #526579; font-size: .85rem; }
+.hub-score { direction: ltr; unicode-bidi: isolate; display: inline-block; font-weight: bold; margin: 0 8px; }
+.hub-article img { width: 100%; max-height: 140px; object-fit: cover; border-radius: 8px; }
+.hub-footer { margin-top: 28px; padding-top: 20px; padding-bottom: 28px; color: #526579; }
+@media (max-width: 700px) { .competition-layout { grid-template-columns: 1fr; } }
