@@ -15,10 +15,12 @@ a:focus-visible { outline: 3px solid #e11d33; outline-offset: 3px; }
 .competition-card { display: block; color: #10294a; font-weight: bold; text-decoration: none; }
 .competition-card:hover { border-color: #e11d33; }
 .competition-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 20px; align-items: start; }
+.competition-layout > * { min-width: 0; }
 .competition-layout[hidden] { display: none; }
 .hub-panel { margin-bottom: 18px; }
 h2 { font-size: 1.1rem; margin: 0 0 14px; }
 .table-wrap { overflow-x: auto; }
+.hub-scroll-hint { display: none; color: #526579; font-size: .8rem; }
 table { border-collapse: collapse; min-width: 520px; width: 100%; text-align: right; }
 th, td { padding: 8px; border-bottom: 1px solid #e7ebf0; }
 .hub-match, .hub-article { padding: 10px 0; border-top: 1px solid #e7ebf0; overflow-wrap: anywhere; }
@@ -26,4 +28,7 @@ th, td { padding: 8px; border-bottom: 1px solid #e7ebf0; }
 .hub-score { direction: ltr; unicode-bidi: isolate; display: inline-block; font-weight: bold; margin: 0 8px; }
 .hub-article img { width: 100%; max-height: 140px; object-fit: cover; border-radius: 8px; }
 .hub-footer { margin-top: 28px; padding-top: 20px; padding-bottom: 28px; color: #526579; }
-@media (max-width: 700px) { .competition-layout { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .competition-layout { grid-template-columns: minmax(0, 1fr); }
+  .hub-scroll-hint { display: block; }
+}
