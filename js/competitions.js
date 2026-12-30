@@ -10,6 +10,16 @@
   const escape = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
   })[char]);
+  const normalize = value => String(value || '').toLowerCase().normalize('NFKC')
+    .replace(/[\u064B-\u065F\u0670]/g, '').replace(/ـ/g, '').replace(/[إأآٱ]/g, 'ا').trim();
+
+  function isRelatedArticle(article, item) {
+    const classified = ['league', 'categorySlug', 'category'].map(field => {
+      const value = normalize(article[field]);
+      return categories.competitions.find(entry => entry.aliases.some(alias => normalize(alias) === value));
+    }).filter(Boolean);
+    return classified.length > 0 && classified.every(entry => entry.id === item.id);
+  }
 
   async function getJSON(url) {
     const response = await fetch(url);
@@ -73,7 +83,7 @@
     const relevant = [...source, ...local].filter(article => {
       if (!article || !article.id || !article.title || seen.has(String(article.id))) return false;
       seen.add(String(article.id));
-      return categories.matchesCompetition(article, item.id);
+      return isRelatedArticle(article, item);
     }).slice(0, 6);
     const notice = published.status === 'rejected' || canonical.status === 'rejected'
       ? '<p>تعذر تحميل بعض مصادر الأخبار.</p>' : '';

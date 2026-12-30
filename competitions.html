@@ -1,25 +1,45 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>المنافسات | SPORT ZONE</title>
   <meta name="description" content="تابع ترتيب ونتائج ومواعيد المنافسات المتاحة على SPORT ZONE.">
-  <link rel="stylesheet" href="./css/competitions.css?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/style.css?v=3.4">
+  <link rel="stylesheet" href="./css/competitions.css?v=3">
 </head>
-<body>
-  <header class="hub-header">
-    <div class="hub-wrap">
-      <a class="brand" href="./index.html">SPORT <span>ZONE</span></a>
-      <nav aria-label="التنقل الرئيسي">
-        <a href="./index.html">الرئيسية</a>
-        <a href="./news.html">الأخبار</a>
-        <a href="./matches.html">المباريات</a>
-        <a href="./standings.html">الترتيب</a>
-      </nav>
+<body data-page="news">
+  <div class="top-bar">
+    <div class="container top-bar-inner">
+      <div class="top-left"><span class="morocco-time">🇲🇦 توقيت المغرب GMT</span></div>
+    </div>
+  </div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="brand">
+        <div class="brand-icon">SZ</div>
+        <div>
+          <div class="brand-title">SPORT <span>ZONE</span></div>
+          <div class="brand-subtitle">مركز المنافسات</div>
+        </div>
+      </a>
+      <div class="header-info"><strong>🏆 المنافسات</strong></div>
     </div>
   </header>
-  <main class="hub-wrap">
+  <nav class="sz-primary-nav" aria-label="التنقل الرئيسي">
+    <div class="sz-primary-nav-inner">
+      <a href="./index.html">الرئيسية</a>
+      <a href="./news.html">الأخبار</a>
+      <a href="./matches.html">المباريات</a>
+      <a href="./standings.html">الترتيب</a>
+      <a href="./competitions.html" aria-current="page">مركز المنافسات</a>
+    </div>
+  </nav>
+  <main class="container hub-main">
     <p><a href="./competitions.html">كل المنافسات</a></p>
     <h1 id="hub-title">المنافسات</h1>
     <p id="hub-intro">اختر منافسة لعرض ترتيبها ونتائجها ومواعيدها وأخبارها ذات الصلة.</p>
@@ -46,10 +66,21 @@
       </aside>
     </div>
   </main>
-  <footer class="hub-wrap hub-footer">SPORT ZONE · <a href="./privacy.html">سياسة الخصوصية</a> · <a href="./contact.html">اتصل بنا</a></footer>
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-main">
+        <div><strong>SPORT ZONE</strong><p>منصتك الرياضية لمتابعة أخبار كرة القدم والمباريات والنتائج.</p></div>
+        <div class="footer-links">
+          <a href="./index.html">الرئيسية</a><a href="./privacy.html">سياسة الخصوصية</a>
+          <a href="./terms.html">الشروط والأحكام</a><a href="./about.html">من نحن</a><a href="./contact.html">اتصل بنا</a>
+        </div>
+      </div>
+      <div class="footer-bottom">© 2026 SPORT ZONE - sportzon.biz</div>
+    </div>
+  </footer>
   <script src="./js/supabase-config.js?v=1" defer></script>
   <script src="./js/article-store.js?v=1" defer></script>
   <script src="./js/categories-config.js?v=3.4" defer></script>
-  <script src="./js/competitions.js?v=1" defer></script>
+  <script src="./js/competitions.js?v=2" defer></script>
 </body>
 </html>

@@ -538,7 +538,7 @@ test('shared category config owns competition, section, sport, and page filter o
   assert.ok(newsConfig >= 0 && newsConfig < newsApp, 'news loads the shared config before app.js');
   assert.ok(indexSource.includes('data-primary-section="competitions"'), 'the tournament tab is a primary section');
   assert.ok(indexSource.includes('id="tournamentNav"'), 'the tournament section has its own sub-filter bar');
-  assert.ok(indexSource.includes('id="quickCategories"'), 'quick category filters use the shared quickCategories target');
+  assert.ok(!indexSource.includes('id="quickCategories"'), 'homepage does not repeat the league navigation in the sidebar');
   assert.ok(appBundleSource.includes('window.SZ_CATEGORIES'), 'app-bundle.js consumes the shared config');
   assert.ok(appBundleSource.includes('SZ_CATEGORIES.matchesCompetition'), 'app-bundle.js uses shared competition matching');
   assert.ok(appBundleSource.includes('item.apiCode === apiLeague'), 'app-bundle.js recognizes every configured standings competition');

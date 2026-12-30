@@ -41,7 +41,12 @@ test('competition shows its provider data and only related articles', async () =
       { status: 'TIMED', utcDate: '2099-01-01T10:00:00Z', homeTeam: { name: 'Next' }, awayTeam: { name: 'Other' } },
       { status: 'POSTPONED', utcDate: '2099-01-02T10:00:00Z', homeTeam: { name: 'Postponed' } }
     ],
-    articles: [{ id: 'one', title: 'Related', league: 'PL' }, { id: 'two', title: 'Unrelated', league: 'PD' }]
+    articles: [
+      { id: 'one', title: 'Related', league: 'PL' },
+      { id: 'two', title: 'Unrelated', league: 'PD' },
+      { id: 'three', title: 'Substring', category: 'Premier League commentary' },
+      { id: 'four', title: 'Conflict', league: 'PD', category: 'Premier League' }
+    ]
   });
   assert.ok(page.requests.some(url => url.includes('league=PL&type=standings')));
   assert.ok(page.requests.some(url => url.includes('league=PL&type=matches')));
@@ -51,6 +56,7 @@ test('competition shows its provider data and only related articles', async () =
   assert.doesNotMatch(page.nodes['hub-fixtures'].innerHTML, /Postponed/);
   assert.match(page.nodes['hub-articles'].innerHTML, /Related/);
   assert.doesNotMatch(page.nodes['hub-articles'].innerHTML, /Unrelated/);
+  assert.doesNotMatch(page.nodes['hub-articles'].innerHTML, /Substring|Conflict/);
 });
 
 test('provider failures are visible and do not invent results', async () => {

@@ -31,7 +31,7 @@ function createNode() {
   };
 }
 
-function createSportsPage(page, { failureStatuses = {}, emptyStandingsLeagues = [], matchStatus = 'FINISHED', initialCache = [] } = {}) {
+function createSportsPage(page, { failureStatuses = {}, emptyStandingsLeagues = [], matchStatus = 'FINISHED', initialCache = [], standingsRows } = {}) {
   const nodes = Object.fromEntries([
     'categoryFilterSelect', 'leagueNavContainer', 'quickCategories', 'otherSportsNav', 'tournamentNav',
     'mainHomeView', 'singleArticleView', 'primarySectionHeading', 'primarySectionHeadingTitle',
@@ -98,7 +98,7 @@ function createSportsPage(page, { failureStatuses = {}, emptyStandingsLeagues = 
         ? {
             standings: [{
               type: 'TOTAL',
-              table: emptyStandings.has(league) ? [] : [
+              table: emptyStandings.has(league) ? [] : standingsRows || [
                 { position: 2, team: { name: `runner-up-${league}-team`, crest: `https://example.test/${league}-2.svg` }, playedGames: 8, won: 7, draw: 0, lost: 1, points: 30, goalsFor: 20, goalsAgainst: 2, goalDifference: 18 },
                 { position: 1, team: { name: `leader-${league}-team`, crest: `https://example.test/${league}-1.svg` }, playedGames: 8, won: 1, draw: 0, lost: 7, points: 3, goalsFor: 2, goalsAgainst: 20, goalDifference: -18 }
               ]
@@ -265,7 +265,8 @@ test('live match count is derived from loaded matches', async () => {
   assert.equal(page.nodes.liveMatchCountText.textContent, 'LIVE (6)');
   assert.equal(page.nodes.liveMatchCount.hidden, false);
   page.window.szAppController.switchDateTab('tomorrow');
-  assert.equal(page.nodes.liveMatchCount.hidden, true);
+  assert.equal(page.nodes.liveMatchCountText.textContent, 'LIVE (6)');
+  assert.equal(page.nodes.liveMatchCount.hidden, false);
 });
 
 test('expired match cache is not displayed after a provider failure', async () => {
@@ -313,6 +314,16 @@ test('standings UI follows provider positions, not points, and retains all colum
     assert.ok(rowMarkup.includes(value), `rendered standings should include ${value}`);
   }
   assert.ok(page.nodes.standingsTableBody.innerHTML.includes('leader-PL-team'));
+});
+
+test('standings display missing statistics as unavailable, not fabricated zeros', async () => {
+  const page = createSportsPage('standings', { standingsRows: [
+    { team: { name: 'Unknown' }, playedGames: 0, won: null, points: 0 }
+  ] });
+  await settleSportsPage();
+  const cells = [...page.nodes.standingsTableBody.innerHTML.matchAll(/role="cell"[^>]*>([\s\S]*?)<\/span>/g)].map(match => match[1].trim());
+  assert.equal(cells[0], '—');
+  assert.deepEqual(cells.slice(3), ['0', '—', '—', '—', '—', '—', '—', '0']);
 });
 
 test('standings mobile wrapper is keyboard accessible and no data columns are hidden', () => {

@@ -163,20 +163,19 @@
 
   function normalizeStandings(payload) {
     const table = Array.isArray(payload?.table) ? payload.table : (payload?.standings?.find(item => item.type === 'TOTAL')?.table || payload?.standings?.[0]?.table || []);
-    return table.map((row, index) => ({
-      position: Number(row.position) || index + 1,
+    const number = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
+    return table.map(row => ({
+      position: number(row.position),
       team: { name: row.team?.name || 'فريق', crest: row.team?.crest || FALLBACK_CREST },
-      playedGames: Number(row.playedGames) || 0,
-      points: Number(row.points) || 0,
-      won: Number(row.won) || 0,
-      draw: Number(row.draw) || 0,
-      lost: Number(row.lost) || 0,
-      goalsFor: Number(row.goalsFor) || 0,
-      goalsAgainst: Number(row.goalsAgainst) || 0,
-      goalDifference: Number.isFinite(Number(row.goalDifference))
-        ? Number(row.goalDifference)
-        : (Number(row.goalsFor) || 0) - (Number(row.goalsAgainst) || 0)
-    })).sort((a, b) => a.position - b.position);
+      playedGames: number(row.playedGames),
+      points: number(row.points),
+      won: number(row.won),
+      draw: number(row.draw),
+      lost: number(row.lost),
+      goalsFor: number(row.goalsFor),
+      goalsAgainst: number(row.goalsAgainst),
+      goalDifference: number(row.goalDifference)
+    })).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
   }
 
   function normalizeMatches(payload, league) {
@@ -352,7 +351,7 @@
 
   function renderMatches() {
     const list = filteredMatches();
-    const liveCount = list.filter(match => match.isLive).length;
+    const liveCount = matches.filter(match => match.isLive).length;
     const liveIndicator = document.getElementById('liveMatchCount');
     const liveText = document.getElementById('liveMatchCountText');
     if (liveIndicator && liveText) {
@@ -425,22 +424,23 @@
     const rows = standings[league] || [];
     const error = standingsErrors.has(league);
     const detailed = document.body.dataset.page === 'standings';
-    container.innerHTML = rows.length ? rows.map((row, index) => `
+    const stat = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) ? Number(value) : '—';
+    container.innerHTML = rows.length ? rows.map(row => `
       <div class="standings-row" role="row">
-        <span class="standings-rank" role="cell">${Number(row.position) || index + 1}</span>
+        <span class="standings-rank" role="cell">${stat(row.position)}</span>
         ${detailed ? `<span class="standings-crest" role="cell"><img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'"></span>
         <span class="standings-team-name" role="cell">${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>` : `<span class="standings-team" role="cell">
           <img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
           <span>${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>
         </span>`}
-        <span class="standings-played" role="cell">${Number(row.playedGames) || 0}</span>
-        ${detailed ? `<span class="standings-extra" role="cell">${Number(row.won) || 0}</span>
-        <span class="standings-extra" role="cell">${Number(row.draw) || 0}</span>
-        <span class="standings-extra" role="cell">${Number(row.lost) || 0}</span>
-        <span class="standings-extra" role="cell">${Number(row.goalsFor) || 0}</span>
-        <span class="standings-extra" role="cell">${Number(row.goalsAgainst) || 0}</span>
-        <span class="standings-extra" role="cell">${Number(row.goalDifference) || 0}</span>` : ''}
-        <span class="standings-points" role="cell">${Number(row.points) || 0}</span>
+        <span class="standings-played" role="cell">${stat(row.playedGames)}</span>
+        ${detailed ? `<span class="standings-extra" role="cell">${stat(row.won)}</span>
+        <span class="standings-extra" role="cell">${stat(row.draw)}</span>
+        <span class="standings-extra" role="cell">${stat(row.lost)}</span>
+        <span class="standings-extra" role="cell">${stat(row.goalsFor)}</span>
+        <span class="standings-extra" role="cell">${stat(row.goalsAgainst)}</span>
+        <span class="standings-extra" role="cell">${stat(row.goalDifference)}</span>` : ''}
+        <span class="standings-points" role="cell">${stat(row.points)}</span>
       </div>
     `).join('') : `<div class="standings-empty" role="status">${error
       ? 'تعذر تحميل جدول الترتيب من مصدر البيانات؛ لم تُعرض بيانات بديلة.'
