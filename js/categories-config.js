@@ -180,7 +180,7 @@
       const navigation = document.getElementById('leagueNavContainer');
       if (navigation) {
         const selectMarkup = select
-          ? `<label class="league-filter-label"><span class="sr-only">تصفية الأخبار والمباريات حسب القسم</span><select id="categoryFilterSelect" class="league-category-select" aria-label="تصفية الأخبار والمباريات حسب القسم">${optionMarkup}</select></label>`
+          ? `<label class="league-filter-label"><span class="sr-only">تصفية الأخبار حسب القسم</span><select id="categoryFilterSelect" class="league-category-select" aria-label="تصفية الأخبار حسب القسم">${optionMarkup}</select></label>`
           : '';
         navigation.innerHTML = `${selectMarkup}${buttons}`;
       }

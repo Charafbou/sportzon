@@ -4,28 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>جدول الترتيب | SPORT ZONE</title>
-  <meta name="description" content="ترتيب دوري أبطال أوروبا والدوري الأوروبي ودوري المؤتمر الأوروبي والدوريات الإنجليزية والإسبانية والفرنسية والإيطالية والألمانية على SPORT ZONE.">
+  <meta name="description" content="ترتيب دوري أبطال أوروبا والدوريات الإنجليزية والإسبانية والفرنسية والإيطالية والألمانية على SPORT ZONE.">
   <link rel="canonical" href="https://sportzon.biz/standings.html">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/styles.css">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=3.7">
 </head>
 <body data-page="standings">
   <div class="top-bar">
     <div class="container top-bar-inner">
       <div class="top-left">
-        <span class="live-indicator"><span class="live-dot"></span>LIVE</span>
         <span class="morocco-time">🇲🇦 توقيت المغرب GMT</span>
-      </div>
-      <div class="top-right">
-        <div class="mini-leagues">
-          <button type="button" data-league="botola" title="البطولة برو">🇲🇦</button>
-          <button type="button" data-league="PD" title="الدوري الإسباني">🇪🇸</button>
-          <button type="button" data-league="PL" title="الدوري الإنجليزي">🏴</button>
-          <button type="button" data-league="FL1" title="الدوري الفرنسي">🇫🇷</button>
-        </div>
       </div>
     </div>
   </div>
@@ -54,10 +45,7 @@
     <div class="container">
       <div id="leagueNavContainer" class="league-nav">
         <button type="button" class="league-tab-btn" data-league="all">الكل</button>
-        <button type="button" class="league-tab-btn" data-league="botola">🇲🇦 البطولة برو</button>
         <button type="button" class="league-tab-btn" data-league="CL">🏆 دوري أبطال أوروبا</button>
-        <button type="button" class="league-tab-btn" data-league="EL">🏆 الدوري الأوروبي</button>
-        <button type="button" class="league-tab-btn" data-league="ECL">🏆 دوري المؤتمر الأوروبي</button>
         <button type="button" class="league-tab-btn active" data-league="PL">🏴 الدوري الإنجليزي</button>
         <button type="button" class="league-tab-btn" data-league="PD">🇪🇸 الدوري الإسباني</button>
         <button type="button" class="league-tab-btn" data-league="FL1">🇫🇷 الدوري الفرنسي</button>
@@ -73,8 +61,7 @@
         <h2>📊 جدول الترتيب</h2>
         <span id="currentLeagueStandingsTitle" class="league-title">الدوري الإنجليزي 🏴</span>
       </div>
-      <p id="standings-scroll-hint" class="standings-scroll-hint">↔ اسحب الجدول أفقياً لعرض جميع الإحصائيات</p>
-      <div id="standingsTableContainer" role="region" aria-label="جدول ترتيب الدوري" aria-describedby="standings-scroll-hint" tabindex="0">
+      <div id="standingsTableContainer" role="table" aria-label="جدول ترتيب الدوري">
         <div class="standings-head" role="row">
           <span role="columnheader">#</span>
           <span class="standings-crest-heading" role="columnheader">الشعار</span>
@@ -83,7 +70,8 @@
           <span class="standings-extra" role="columnheader">فاز</span>
           <span class="standings-extra" role="columnheader">تعادل</span>
           <span class="standings-extra" role="columnheader">خسر</span>
-          <span class="standings-extra" role="columnheader">الأهداف</span>
+          <span class="standings-extra" role="columnheader">له</span>
+          <span class="standings-extra" role="columnheader">عليه</span>
           <span class="standings-extra" role="columnheader">فارق الأهداف</span>
           <span role="columnheader">النقاط (PTS)</span>
         </div>
@@ -116,7 +104,7 @@
   <div id="szToast" class="toast" role="status" aria-live="polite"></div>
   <script src="./js/supabase-config.js?v=1" defer></script>
   <script src="./js/article-store.js?v=1" defer></script>
-  <script src="./js/categories-config.js?v=3.3" defer></script>
-  <script src="./js/app.js" defer></script>
+  <script src="./js/categories-config.js?v=3.4" defer></script>
+  <script src="./js/app.js?v=3.7" defer></script>
 </body>
 </html>

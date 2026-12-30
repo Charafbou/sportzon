@@ -42,7 +42,7 @@
 
   <!-- Custom Design System CSS -->
   <link rel="stylesheet" href="/css/styles.css" />
-  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/style.css?v=3.7" />
 
   <!-- Structured Data JSON-LD for SEO -->
   <script type="application/ld+json">
@@ -61,19 +61,19 @@
   <div class="bg-[#071019] text-gray-300 text-xs py-1.5 border-b border-gray-800/80 sz-meta-bar">
     <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-4">
-        <span class="inline-flex items-center gap-1.5 font-bold text-red-400 bg-red-950/40 px-2 py-0.5 rounded border border-red-900/40">
-          <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span> LIVE (5)
+        <span id="liveMatchCount" class="hidden inline-flex items-center gap-1.5 font-bold text-red-400 bg-red-950/40 px-2 py-0.5 rounded border border-red-900/40" hidden>
+          <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span> <span id="liveMatchCountText"></span>
         </span>
         <span class="font-mono text-emerald-400 font-bold text-[11px] bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-800/30">توقيت GMT 🇲🇦</span>
         
         <div class="hidden sm:flex items-center gap-2 border-r border-gray-800 pr-3 mr-1">
-          <span title="البطولة برو" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('botola')">🇲🇦</span>
-          <span title="الدوري الإسباني" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('PD')">🇪🇸</span>
-          <span title="الدوري الإنجليزي" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('PL')">🏴󠁧󠁢󠁥󠁮󠁧󠁿</span>
-          <span title="الدوري الإيطالي" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('SA')">🇮🇹</span>
-          <span title="الدوري الألماني" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('BL1')">🇩🇪</span>
-          <span title="الدوري الفرنسي" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('FL1')">🇫🇷</span>
-          <span title="دوري أبطال أوروبا" class="cursor-pointer hover:scale-125 transition-transform" onclick="window.szAppController && window.szAppController.switchLeague('CL')">🏆</span>
+          <button type="button" data-news-league="botola" aria-label="أخبار البطولة برو" title="البطولة برو" onclick="window.szAppController && window.szAppController.switchLeague('botola')">🇲🇦</button>
+          <button type="button" data-news-league="PD" aria-label="أخبار الدوري الإسباني" title="الدوري الإسباني" onclick="window.szAppController && window.szAppController.switchLeague('PD')">🇪🇸</button>
+          <button type="button" data-news-league="PL" aria-label="أخبار الدوري الإنجليزي" title="الدوري الإنجليزي" onclick="window.szAppController && window.szAppController.switchLeague('PL')">🏴󠁧󠁢󠁥󠁮󠁧󠁿</button>
+          <button type="button" data-news-league="SA" aria-label="أخبار الدوري الإيطالي" title="الدوري الإيطالي" onclick="window.szAppController && window.szAppController.switchLeague('SA')">🇮🇹</button>
+          <button type="button" data-news-league="BL1" aria-label="أخبار الدوري الألماني" title="الدوري الألماني" onclick="window.szAppController && window.szAppController.switchLeague('BL1')">🇩🇪</button>
+          <button type="button" data-news-league="FL1" aria-label="أخبار الدوري الفرنسي" title="الدوري الفرنسي" onclick="window.szAppController && window.szAppController.switchLeague('FL1')">🇫🇷</button>
+          <button type="button" data-news-league="CL" aria-label="أخبار دوري أبطال أوروبا" title="دوري أبطال أوروبا" onclick="window.szAppController && window.szAppController.switchLeague('CL')">🏆</button>
         </div>
       </div>
 
@@ -130,6 +130,7 @@
       <a href="./index.html">الرئيسية</a>
       <a href="#primarySectionHeading" data-primary-section="football" aria-current="page">كرة القدم</a>
       <a href="#primarySectionHeading" data-primary-section="competitions">البطولات</a>
+      <a href="./competitions.html">مركز المنافسات</a>
       <a href="#primarySectionHeading" data-primary-section="morocco">المنتخب المغربي</a>
       <a href="#primarySectionHeading" data-primary-section="otherSports">رياضات أخرى</a>
       <a href="./news.html">مقالات</a>
@@ -159,8 +160,8 @@
   <nav class="sticky top-0 z-50 bg-[#131e2b]/95 backdrop-blur-md border-b border-gray-800 text-xs font-bold text-gray-200 sz-league-nav" aria-label="تصفية الأخبار حسب البطولة">
     <div id="leagueNavContainer" class="max-w-7xl mx-auto px-4 flex flex-wrap items-center gap-1.5 py-2">
       <label class="league-filter-label">
-        <span class="sr-only">تصفية الأخبار والمباريات حسب القسم</span>
-        <select id="categoryFilterSelect" class="league-category-select" aria-label="تصفية الأخبار والمباريات حسب القسم">
+        <span class="sr-only">تصفية الأخبار حسب القسم</span>
+        <select id="categoryFilterSelect" class="league-category-select" aria-label="تصفية الأخبار حسب القسم">
           <option value="all">الرئيسية</option>
         </select>
       </label>
@@ -261,10 +262,6 @@
             </div>
           </div>
 
-          <section id="quickCategories" class="quick-category-grid sz-sidebar-card" aria-label="أقسام الموقع">
-            <h3 class="sz-sidebar-title"><span aria-hidden="true">▦</span> أقسام الموقع</h3>
-          </section>
-
         </aside>
 
         <!-- Main News Column -->
@@ -300,7 +297,7 @@
       </div>
 
       <!-- Video Highlights Section -->
-      <section id="videos" class="my-10 bg-[#1b2a3a] rounded-3xl p-6 border border-gray-700/60 shadow-2xl space-y-6">
+      <section id="videos" class="hidden my-10 bg-[#1b2a3a] rounded-3xl p-6 border border-gray-700/60 shadow-2xl space-y-6" hidden>
         <div class="flex items-center justify-between border-b border-gray-700/60 pb-4">
           <h3 class="text-lg font-black text-white flex items-center gap-2">
             <span class="text-red-500">🎬</span> قسم الفيديوهات والأهداف HD
@@ -395,7 +392,7 @@
   <!-- Self-Contained Script Inclusion with Defer -->
   <script src="./js/supabase-config.js?v=1" defer></script>
   <script src="./js/article-store.js?v=1" defer></script>
-  <script src="./js/categories-config.js?v=3.3" defer></script>
-  <script src="./js/app.js?v=3.3" defer></script>
+  <script src="./js/categories-config.js?v=3.4" defer></script>
+  <script src="./js/app.js?v=3.7" defer></script>
 </body>
 </html>

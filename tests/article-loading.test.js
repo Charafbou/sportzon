@@ -331,6 +331,11 @@ test('non-admin article loaders use the canonical sports data path', () => {
   assert.ok(!appBundleSource.includes(legacyFilename));
 });
 
+test('unverified video placeholders are not shown as playable content', () => {
+  assert.match(indexSource, /<section id="videos"[^>]*\shidden>/);
+  assert.doesNotMatch(appSource, /videos\.classList\.toggle\('hidden'/);
+});
+
 test('homepage combines published Supabase articles with the retained canonical news file', async () => {
   const cloudArticle = {
     id: 'cloud-article',
@@ -350,6 +355,21 @@ test('homepage combines published Supabase articles with the retained canonical 
   assert.ok(app.nodes.heroArticleContainer.innerHTML.includes('Shared Supabase article'));
   assert.ok(app.nodes.heroArticleContainer.innerHTML.includes('Shared summary'));
   assert.ok(app.requests.some(request => request.url === '/data/sportsData.json'));
+});
+
+test('news filters only expose categories with published articles', async () => {
+  const app = createPage({ page: 'news', payload: { news: [
+    { id: 'one', title: 'League article', league: 'PL' }
+  ] } });
+  await settle();
+  const find = id => app.controls.leagueButtons.find(button => button.dataset.league === id);
+  assert.equal(find('all').hidden, false);
+  assert.equal(find('PL').hidden, false);
+  assert.equal(find('PD').hidden, true);
+  assert.equal(find('PD').style.display, 'none');
+  app.window.szAppController.switchLeague('PL');
+  assert.match(app.nodes.heroArticleContainer.innerHTML, /League article/);
+  assert.ok(!app.requests.some(request => String(request.url).includes('/api/sports')));
 });
 
 test('breaking strip is independent, text-only, and hidden when no active rows exist', async () => {
@@ -518,7 +538,7 @@ test('shared category config owns competition, section, sport, and page filter o
   assert.ok(newsConfig >= 0 && newsConfig < newsApp, 'news loads the shared config before app.js');
   assert.ok(indexSource.includes('data-primary-section="competitions"'), 'the tournament tab is a primary section');
   assert.ok(indexSource.includes('id="tournamentNav"'), 'the tournament section has its own sub-filter bar');
-  assert.ok(indexSource.includes('id="quickCategories"'), 'quick category filters use the shared quickCategories target');
+  assert.ok(!indexSource.includes('id="quickCategories"'), 'homepage does not repeat the league navigation in the sidebar');
   assert.ok(appBundleSource.includes('window.SZ_CATEGORIES'), 'app-bundle.js consumes the shared config');
   assert.ok(appBundleSource.includes('SZ_CATEGORIES.matchesCompetition'), 'app-bundle.js uses shared competition matching');
   assert.ok(appBundleSource.includes('item.apiCode === apiLeague'), 'app-bundle.js recognizes every configured standings competition');

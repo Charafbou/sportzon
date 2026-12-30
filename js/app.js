@@ -6,13 +6,17 @@
   if (!SZ_CATEGORIES) throw new Error('js/categories-config.js must load before js/app.js');
   const CACHE_TTL_MS = 10 * 60 * 1000;
   const pendingRequests = new Map();
-  const API_LEAGUES = [...new Set(SZ_CATEGORIES.competitions.map(item => item.apiCode).filter(Boolean))];
+  const API_LEAGUES = ['PL', 'PD', 'SA', 'BL1', 'FL1', 'CL'];
   const API_LEAGUE_FOR_FILTER = Object.fromEntries(SZ_CATEGORIES.competitions
     .filter(item => item.apiCode && item.apiCode !== item.id)
     .map(item => [item.id, item.apiCode]));
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
   const FALLBACK_IMAGE = './assets/sport-zone-default.svg';
   const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
+  const teamCrest = (src, className = '') => {
+    const available = src && src !== FALLBACK_CREST;
+    return `<span class="team-crest">${available ? `<img src="${escapeHTML(src)}" alt="" ${className ? `class="${className}"` : ''} onerror="this.style.display='none';this.nextElementSibling.hidden=false">` : ''}<span class="team-crest-fallback" aria-label="الشعار غير متاح"${available ? ' hidden' : ''}>—</span></span>`;
+  };
   const SPORTS_DATA_STORAGE_KEY = 'sz_sports_data_v5';
   const MANUAL_POSTS_STORAGE_KEY = 'sz_manual_posts';
   const BREAKING_REFRESH_MS = 60 * 1000;
@@ -20,7 +24,6 @@
     all: SZ_CATEGORIES.all.label,
     ...Object.fromEntries(SZ_CATEGORIES.competitions.map(item => [item.id, `${item.label}${item.icon ? ` ${item.icon}` : ''}`]))
   };
-  const NEWS_ONLY_LEAGUES = SZ_CATEGORIES.competitions.filter(item => item.newsOnly).map(item => item.id);
   const SPORT_METADATA_FIELDS = ['sport', 'sports', 'sportType', 'sportsType', 'sport_type', 'sportCategory', 'sportName', 'type', 'category', 'categorySlug', 'tag', 'tags'];
   const state = { primarySection: 'football', activeOtherSport: 'volleyball', activeLeague: 'all', selectedDateFilter: 'today', searchQuery: '', activeSingleArticleId: null };
   let matches = [];
@@ -28,6 +31,7 @@
   const standingsLoading = new Set();
   const standingsErrors = new Map();
   const matchesErrors = new Map();
+  const matchesLoading = new Set();
   let sourceNews = [];
   let publishedArticles = [];
   let breakingNewsItems = [];
@@ -163,40 +167,42 @@
 
   function normalizeStandings(payload) {
     const table = Array.isArray(payload?.table) ? payload.table : (payload?.standings?.find(item => item.type === 'TOTAL')?.table || payload?.standings?.[0]?.table || []);
-    return table.map((row, index) => ({
-      position: Number(row.position) || index + 1,
-      team: { name: row.team?.name || 'فريق', crest: row.team?.crest || FALLBACK_CREST },
-      playedGames: Number(row.playedGames) || 0,
-      points: Number(row.points) || 0,
-      won: Number(row.won) || 0,
-      draw: Number(row.draw) || 0,
-      lost: Number(row.lost) || 0,
-      goalsFor: Number(row.goalsFor) || 0,
-      goalsAgainst: Number(row.goalsAgainst) || 0,
-      goalDifference: Number.isFinite(Number(row.goalDifference))
-        ? Number(row.goalDifference)
-        : (Number(row.goalsFor) || 0) - (Number(row.goalsAgainst) || 0)
-    })).sort((a, b) => a.position - b.position);
+    const number = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
+    return table.map(row => ({
+      position: number(row.position),
+      team: { name: row.team?.name || 'فريق', crest: row.team?.crest || '' },
+      playedGames: number(row.playedGames),
+      points: number(row.points),
+      won: number(row.won),
+      draw: number(row.draw),
+      lost: number(row.lost),
+      goalsFor: number(row.goalsFor),
+      goalsAgainst: number(row.goalsAgainst),
+      goalDifference: number(row.goalDifference)
+    }));
   }
 
   function normalizeMatches(payload, league) {
     return (Array.isArray(payload?.matches) ? payload.matches : []).map(match => {
-      const kickoff = new Date(match.utcDate);
+      const kickoff = new Date(match.utcDate || NaN);
       const dateString = Number.isNaN(kickoff.getTime()) ? '' : new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(kickoff);
       const dateCategory = dateString === utcDate(0) ? 'today' : dateString === utcDate(-1) ? 'yesterday' : dateString === utcDate(1) ? 'tomorrow' : '';
       const live = ['IN_PLAY', 'LIVE', 'PAUSED'].includes(match.status);
       const finished = match.status === 'FINISHED';
+      const status = {
+        PAUSED: 'استراحة', POSTPONED: 'مؤجلة', SUSPENDED: 'موقوفة', CANCELLED: 'ملغاة'
+      }[match.status] || (live ? 'مباشر ⚡' : finished ? 'انتهت 🏁' : ['SCHEDULED', 'TIMED'].includes(match.status) ? 'قادمة' : '');
       const homeScore = match.score?.fullTime?.home ?? match.score?.regularTime?.home ?? match.score?.halfTime?.home;
       const awayScore = match.score?.fullTime?.away ?? match.score?.regularTime?.away ?? match.score?.halfTime?.away;
-      const time = Number.isNaN(kickoff.getTime()) ? 'اليوم GMT' : `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }).format(kickoff)} GMT`;
+      const time = Number.isNaN(kickoff.getTime()) ? 'موعد غير محدد' : `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }).format(kickoff)} GMT`;
       return {
         id: `api-${match.id}`, league, leagueName: match.competition?.name || LEAGUE_NAMES[league],
         leagueCrest: match.competition?.emblem || '',
         home: match.homeTeam?.name || 'فريق غير محدد', away: match.awayTeam?.name || 'فريق غير محدد',
-        homeCrest: match.homeTeam?.crest || FALLBACK_CREST, awayCrest: match.awayTeam?.crest || FALLBACK_CREST,
-        scoreDisplay: (live || finished) && homeScore != null && awayScore != null ? `${homeScore} - ${awayScore}` : time,
-        statusText: live ? 'مباشر ⚡' : finished ? 'انتهت 🏁' : time,
-        date: dateString, kickoffTime: time, venue: match.venue || '',
+        homeCrest: match.homeTeam?.crest || '', awayCrest: match.awayTeam?.crest || '',
+        scoreDisplay: (live || finished) ? (homeScore != null && awayScore != null ? `${homeScore} - ${awayScore}` : '—') : ['SCHEDULED', 'TIMED'].includes(match.status) ? time : status || '—',
+        statusText: status || (['SCHEDULED', 'TIMED'].includes(match.status) ? time : 'حالة المباراة غير متاحة'),
+        date: dateString, kickoffTime: time, statusCode: match.status, venue: match.venue || '',
         kickoff: Number.isNaN(kickoff.getTime()) ? '' : kickoff.toISOString(), dateCategory, isLive: live, isFinished: finished
       };
     }).sort((a, b) => (a.kickoff || '').localeCompare(b.kickoff || ''));
@@ -206,7 +212,7 @@
     const from = utcDate(-1);
     const to = utcDate(1);
     const url = `/api/sports?type=matches&league=${encodeURIComponent(league)}&dateFrom=${from}&dateTo=${to}`;
-    return cachedFetch(`sz_api_matches_${league}_${from}_${to}`, url).then(payload => normalizeMatches(payload, league));
+    return cachedFetch(`sz_api_matches_${league}_${from}_${to}`, url, { allowStale: false }).then(payload => normalizeMatches(payload, league));
   }
 
   function fetchLeagueStandings(league) {
@@ -349,10 +355,23 @@
 
   function renderMatches() {
     const list = filteredMatches();
+    const liveCount = matches.filter(match => match.isLive).length;
+    const liveIndicator = document.getElementById('liveMatchCount');
+    const liveText = document.getElementById('liveMatchCountText');
+    if (liveIndicator && liveText) {
+      liveIndicator.hidden = liveCount === 0;
+      liveIndicator.classList.toggle('hidden', liveCount === 0);
+      liveIndicator.style.display = liveCount ? '' : 'none';
+      liveText.textContent = `LIVE (${liveCount})`;
+    }
     const selectedLeague = apiLeagueForFilter(state.activeLeague);
     const hasError = state.activeLeague === 'all' ? matchesErrors.size > 0 : matchesErrors.has(selectedLeague);
-    const emptyMessage = state.activeLeague === 'botola'
-      ? 'تابع أخبار البطولة برو في قسم الأخبار.'
+    const loading = state.activeLeague === 'all' ? matchesLoading.size > 0 : matchesLoading.has(selectedLeague);
+    const unavailable = state.activeLeague !== 'all' && !API_LEAGUES.includes(selectedLeague);
+    const emptyMessage = unavailable
+      ? 'بيانات المباريات لهذه المنافسة غير متاحة من المصدر الحالي.'
+      : loading
+        ? 'جارٍ تحميل المباريات...'
       : hasError
         ? 'تعذر تحميل المباريات من مصدر البيانات؛ يرجى المحاولة لاحقاً.'
         : 'لا توجد مباريات متاحة للفترة المحددة.';
@@ -368,22 +387,24 @@
         </span>
         <span class="sz-match-teams">
           <span class="sz-match-team">
-            <img src="${escapeHTML(match.homeCrest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            ${teamCrest(match.homeCrest)}
             <span>${escapeHTML(match.home)}</span>
           </span>
           <strong class="sz-match-score">${escapeHTML(match.scoreDisplay || 'VS')}</strong>
           <span class="sz-match-team">
-            <img src="${escapeHTML(match.awayCrest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            ${teamCrest(match.awayCrest)}
             <span>${escapeHTML(match.away)}</span>
           </span>
         </span>
-        <span class="sz-match-footer"><span>${escapeHTML(match.date || '')}</span><span>عرض تفاصيل المباراة</span></span>
+        <span class="sz-match-footer"><span>${match.statusCode === 'POSTPONED' ? 'الموعد السابق: ' : ''}${escapeHTML(match.date || 'موعد غير محدد')}${match.date ? ` • ${escapeHTML(match.kickoffTime)}` : ''}</span><span>عرض تفاصيل المباراة</span></span>
       </button>
     `).join('');
     const ticker = document.getElementById('tickerMatchesContainer');
     const widget = document.getElementById('todayMatchesWidget');
-    if (ticker) ticker.innerHTML = list.length ? list.map(match => `<button type="button" onclick="window.openMatchModal('${escapeHTML(match.id)}')" class="shrink-0 flex items-center gap-2 px-3 py-2 text-xs"><span>${escapeHTML(match.home)}</span><b class="text-sky-400">${escapeHTML(match.scoreDisplay)}</b><span>${escapeHTML(match.away)}</span></button>`).join('') : empty;
-    if (widget) widget.innerHTML = list.length ? rows : empty;
+    if (ticker) ticker.innerHTML = list.length ? list.map(match => `<button type="button" onclick="window.openMatchModal('${escapeHTML(match.id)}')" class="shrink-0 flex items-center gap-2 px-3 py-2 text-xs"><span>${escapeHTML(match.home)}</span><b dir="ltr" class="text-sky-400">${escapeHTML(match.scoreDisplay)}</b><span>${escapeHTML(match.away)}</span></button>`).join('') : empty;
+    const partialWarning = list.length && hasError ? '<div class="sz-empty-state" role="status">تعذر تحميل بعض المنافسات؛ النتائج المعروضة غير مكتملة.</div>'
+      : list.length && loading ? '<div class="sz-empty-state" role="status">جارٍ تحميل بقية المنافسات...</div>' : '';
+    if (widget) widget.innerHTML = list.length ? partialWarning + rows : empty;
   }
 
   function renderStandings() {
@@ -395,11 +416,11 @@
       container.innerHTML = '<div class="standings-empty">اختر أحد الدوريات لعرض جدول الترتيب.</div>';
       return;
     }
-    if (state.activeLeague === 'botola') {
-      container.innerHTML = '<div class="standings-empty">تابع أخبار البطولة برو في قسم الأخبار.</div>';
+    const league = apiLeagueForFilter(state.activeLeague);
+    if (!API_LEAGUES.includes(league)) {
+      container.innerHTML = '<div class="standings-empty">بيانات الترتيب لهذه المنافسة غير متاحة من المصدر الحالي.</div>';
       return;
     }
-    const league = apiLeagueForFilter(state.activeLeague);
     if (standingsLoading.has(league)) {
       container.innerHTML = '<div class="standings-empty" role="status">جارٍ تحميل جدول الترتيب...</div>';
       return;
@@ -407,21 +428,23 @@
     const rows = standings[league] || [];
     const error = standingsErrors.has(league);
     const detailed = document.body.dataset.page === 'standings';
-    container.innerHTML = rows.length ? rows.map((row, index) => `
+    const stat = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) ? Number(value) : '—';
+    container.innerHTML = rows.length ? rows.map(row => `
       <div class="standings-row" role="row">
-        <span class="standings-rank" role="cell">${Number(row.position) || index + 1}</span>
-        ${detailed ? `<span class="standings-crest" role="cell"><img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'"></span>
+        <span class="standings-rank" role="cell">${stat(row.position)}</span>
+        ${detailed ? `<span class="standings-crest" role="cell">${teamCrest(row.team?.crest)}</span>
         <span class="standings-team-name" role="cell">${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>` : `<span class="standings-team" role="cell">
-          <img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+          ${teamCrest(row.team?.crest)}
           <span>${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>
         </span>`}
-        <span class="standings-played" role="cell">${Number(row.playedGames) || 0}</span>
-        ${detailed ? `<span class="standings-extra" role="cell">${Number(row.won) || 0}</span>
-        <span class="standings-extra" role="cell">${Number(row.draw) || 0}</span>
-        <span class="standings-extra" role="cell">${Number(row.lost) || 0}</span>
-        <span class="standings-extra" role="cell">${Number(row.goalsFor) || 0}:${Number(row.goalsAgainst) || 0}</span>
-        <span class="standings-extra" role="cell">${Number(row.goalDifference) || 0}</span>` : ''}
-        <span class="standings-points" role="cell">${Number(row.points) || 0}</span>
+        <span class="standings-played" role="cell" data-label="لعب" aria-label="لعب ${stat(row.playedGames)}">${stat(row.playedGames)}</span>
+        ${detailed ? `<span class="standings-extra" role="cell" data-label="فاز" aria-label="فاز ${stat(row.won)}">${stat(row.won)}</span>
+        <span class="standings-extra" role="cell" data-label="تعادل" aria-label="تعادل ${stat(row.draw)}">${stat(row.draw)}</span>
+        <span class="standings-extra" role="cell" data-label="خسر" aria-label="خسر ${stat(row.lost)}">${stat(row.lost)}</span>
+        <span class="standings-extra" role="cell" data-label="له" aria-label="له ${stat(row.goalsFor)}">${stat(row.goalsFor)}</span>
+        <span class="standings-extra" role="cell" data-label="عليه" aria-label="عليه ${stat(row.goalsAgainst)}">${stat(row.goalsAgainst)}</span>
+        <span class="standings-extra" role="cell" data-label="الفارق" aria-label="فارق الأهداف ${stat(row.goalDifference)}">${stat(row.goalDifference)}</span>` : ''}
+        <span class="standings-points" role="cell" data-label="النقاط" aria-label="النقاط ${stat(row.points)}">${stat(row.points)}</span>
       </div>
     `).join('') : `<div class="standings-empty" role="status">${error
       ? 'تعذر تحميل جدول الترتيب من مصدر البيانات؛ لم تُعرض بيانات بديلة.'
@@ -431,23 +454,66 @@
   function articleClick(item) { return `window.handleReadArticle('${escapeHTML(item.id)}', ${item.sourceUrl ? `'${escapeHTML(item.sourceUrl)}'` : 'null'})`; }
 
   function renderNews() {
+    syncArticleFilters();
     const news = filteredNews();
     const hero = news.find(item => item.isHero) || news[0];
     const heroContainer = document.getElementById('heroArticleContainer');
     const grid = document.getElementById('newsGridContainer');
     const trending = document.getElementById('trendingNewsWidget');
-    const emptyMessage = state.primarySection === 'otherSports'
+    const emptyMessage = newsLoading ? 'جارٍ تحميل الأخبار...' : state.primarySection === 'otherSports'
       ? 'لا توجد مقالات منشورة في هذا الفرع حالياً'
       : 'لا توجد أخبار مطابقة.';
     if (heroContainer) heroContainer.innerHTML = hero ? `<article class="relative rounded-3xl overflow-hidden border border-gray-700/80 shadow-2xl bg-gray-950 group cursor-pointer" onclick="${articleClick(hero)}"><div class="relative h-80 sm:h-96"><img src="${escapeHTML(hero.image)}" alt="${escapeHTML(hero.title)}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"><div class="absolute inset-0 bg-gradient-to-t from-[#0d151f] via-[#0d151f]/60 to-transparent"></div></div><div class="absolute bottom-0 inset-x-0 p-6 sm:p-8 space-y-3"><span class="px-3 py-1 bg-sky-500 text-gray-950 text-xs font-black rounded-xl">${escapeHTML(hero.category || 'أخبار رياضية')}</span><h2 class="text-xl sm:text-3xl font-black text-white">${escapeHTML(hero.title)}</h2><p class="text-sm text-gray-300 line-clamp-2">${escapeHTML(hero.summary)}</p><span class="inline-block px-5 py-2 rounded-xl bg-sky-500 text-gray-950 font-black text-xs">اقرأ الخبر كاملاً ←</span></div></article>` : `<div class="rounded-2xl bg-[#1b2a3a] p-8 text-center text-sm text-gray-300" role="status">${emptyMessage}</div>`;
     if (grid) grid.innerHTML = news.filter(item => item !== hero).map(item => `<article onclick="${articleClick(item)}" class="bg-[#1b2a3a] border border-gray-700/60 rounded-2xl overflow-hidden group cursor-pointer"><div class="h-48 overflow-hidden"><img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"></div><div class="p-4 space-y-3"><span class="text-[10px] text-sky-400 font-bold">${escapeHTML(item.category || 'أخبار رياضية')}</span><h3 class="text-sm font-bold text-white line-clamp-2">${escapeHTML(item.title)}</h3><p class="text-xs text-gray-300 line-clamp-2">${escapeHTML(item.summary)}</p><span class="text-[10px] text-gray-400">${escapeHTML(item.date || '')}</span></div></article>`).join('');
     if (trending) trending.innerHTML = news.slice(0, 4).map((item, index) => `<button type="button" onclick="${articleClick(item)}" class="w-full text-right flex items-start gap-3"><span class="text-lg font-black text-sky-400">0${index + 1}</span><span class="text-xs font-bold text-gray-200">${escapeHTML(item.title)}</span></button>`).join('') || '<p class="text-xs text-gray-400">لا توجد أخبار حالياً.</p>';
+    [heroContainer, grid].filter(Boolean).forEach(container => {
+      container.querySelectorAll('article[onclick]').forEach(article => {
+        article.tabIndex = 0;
+        article.setAttribute('role', 'link');
+        article.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            article.click();
+          }
+        });
+      });
+    });
     const notice = document.getElementById('searchNoticeBar');
     const noticeText = document.getElementById('searchNoticeText');
     if (notice && noticeText) {
       notice.classList.toggle('hidden', !state.searchQuery);
       noticeText.textContent = state.searchQuery ? `نتائج البحث عن: "${state.searchQuery}" (${news.length} نتيجة)` : '';
     }
+  }
+
+  function syncArticleFilters() {
+    if (['matches', 'standings'].includes(document.body.dataset.page)) return;
+    const available = new Set();
+    getNews().filter(item => !explicitOtherSport(item)).forEach(item => {
+      ['league', 'categorySlug', 'category'].forEach(field => {
+        const category = SZ_CATEGORIES.normalizeCompetition(item[field]);
+        if (category) available.add(category);
+      });
+    });
+    const hasNews = code => code === 'all' || available.has(normalizeLeagueFilter(code));
+    [
+      ['#leagueNavContainer .league-tab-btn', 'league'],
+      ['#quickCategories [data-filter-league]', 'filterLeague'],
+      ['#tournamentNav [data-tournament]', 'tournament'],
+      ['.mini-leagues [data-league]', 'league'],
+      ['[data-news-league]', 'newsLeague']
+    ].forEach(([selector, field]) => {
+      document.querySelectorAll(selector).forEach(button => {
+        const visible = hasNews(button.dataset[field]);
+        button.hidden = !visible;
+        button.style.display = visible ? '' : 'none';
+      });
+    });
+    document.querySelectorAll('#categoryFilterSelect option').forEach(option => {
+      const visible = hasNews(option.value);
+      option.hidden = !visible;
+      option.disabled = !visible;
+    });
   }
 
   function renderVideos() {
@@ -474,7 +540,7 @@
     renderBreakingHeadline();
     renderArticle();
     if (state.activeSingleArticleId) return;
-    const newsOnly = state.primarySection !== 'football' || NEWS_ONLY_LEAGUES.includes(state.activeLeague);
+    const newsOnly = state.primarySection !== 'football' || state.activeLeague !== 'all';
     const leagueNav = document.querySelector('.sz-league-nav');
     const otherSportsNav = document.getElementById('otherSportsNav');
     const tournamentNav = document.getElementById('tournamentNav');
@@ -482,7 +548,6 @@
     const sectionTitle = document.getElementById('primarySectionHeadingTitle');
     const sectionDescription = document.getElementById('primarySectionHeadingDescription');
     const layout = document.getElementById('homeNewsLayout');
-    const videos = document.getElementById('videos');
     const sectionCopy = {
       competitions: [SZ_CATEGORIES.primarySections.find(item => item.id === 'competitions').label, 'اختر بطولة لعرض المقالات المنشورة ضمنها.'],
       morocco: [SZ_CATEGORIES.primarySections.find(item => item.id === 'morocco').label, 'أخبار المنتخب الوطني والمحترفين المغاربة من المقالات المنشورة.'],
@@ -514,7 +579,6 @@
     if (sectionTitle) sectionTitle.textContent = sectionCopy ? sectionCopy[0] : '';
     if (sectionDescription) sectionDescription.textContent = sectionCopy ? sectionCopy[1] : '';
     if (layout) layout.classList.toggle('is-primary-section-focused', ['morocco', 'otherSports'].includes(state.primarySection));
-    if (videos) videos.classList.toggle('hidden', state.primarySection !== 'football');
     ['tickerMatchesSection', 'matchScheduleWidget'].forEach(id => {
       const element = document.getElementById(id);
       if (element) element.classList.toggle('hidden', newsOnly);
@@ -544,15 +608,19 @@
   }
 
   function loadMatches(league) {
-    if (!ENABLE_LIVE_API) return;
+    if (!ENABLE_LIVE_API || matchesLoading.has(league)) return;
+    matchesLoading.add(league);
+    matchesErrors.delete(league);
     matches = matches.filter(match => match.league !== league);
+    renderMatches();
     fetchLeagueMatches(league).then(data => {
       matchesErrors.delete(league);
       matches = matches.filter(match => match.league !== league).concat(data);
-      renderMatches();
     }).catch(error => {
       matchesErrors.set(league, error);
       console.warn(`Unable to load ${league} matches from /api/sports`, error);
+    }).finally(() => {
+      matchesLoading.delete(league);
       renderMatches();
     });
   }
@@ -597,8 +665,8 @@
     render();
     const apiLeague = apiLeagueForFilter(code);
     if (state.primarySection === 'football' && ENABLE_LIVE_API && API_LEAGUES.includes(apiLeague)) {
-      loadStandings(apiLeague);
-      loadMatches(apiLeague);
+      if (document.body.dataset.page === 'standings') loadStandings(apiLeague);
+      if (document.body.dataset.page === 'matches') loadMatches(apiLeague);
     }
   }
 
@@ -710,14 +778,14 @@
           </div>
           <button type="button" aria-label="إغلاق تفاصيل المباراة" onclick="window.closeMatchModal()" class="w-9 h-9 rounded-full bg-gray-800 hover:bg-gray-700">✕</button>
         </header>
-        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div dir="ltr" class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <div class="flex min-w-0 flex-col items-center gap-2">
-            <img src="${escapeHTML(match.homeCrest || FALLBACK_CREST)}" alt="" class="w-10 h-10 object-contain" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            ${teamCrest(match.homeCrest, 'w-10 h-10 object-contain')}
             <span class="text-sm font-bold">${escapeHTML(match.home)}</span>
           </div>
           <strong class="rounded-xl bg-[#0d151f] px-4 py-2 text-xl font-black text-sky-400">${escapeHTML(match.scoreDisplay || 'VS')}</strong>
           <div class="flex min-w-0 flex-col items-center gap-2">
-            <img src="${escapeHTML(match.awayCrest || FALLBACK_CREST)}" alt="" class="w-10 h-10 object-contain" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            ${teamCrest(match.awayCrest, 'w-10 h-10 object-contain')}
             <span class="text-sm font-bold">${escapeHTML(match.away)}</span>
           </div>
         </div>
@@ -780,7 +848,7 @@
         render();
       });
     startBreakingNewsUpdates();
-    loadMatches('PL');
+    if (!['news', 'standings'].includes(document.body.dataset.page)) API_LEAGUES.forEach(loadMatches);
     window.addEventListener('click', event => { if (event.target?.id === 'match-details-modal') window.closeMatchModal(); });
   }
 
