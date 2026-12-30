@@ -2,8 +2,8 @@
 .hub-main a { color: var(--sz-blue); }
 .hub-main a:focus-visible { outline: 3px solid var(--sz-red); outline-offset: 3px; }
 .competition-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 24px 0; }
-.competition-card, .hub-panel { background: white; border: 1px solid var(--sz-line); border-radius: 4px; padding: 18px; }
-.hub-main .competition-card { display: block; color: var(--sz-navy); font-weight: bold; text-decoration: none; }
+.competition-card, .hub-panel { background: var(--sz-navy); color: #fff; border: 1px solid #28496b; border-radius: 8px; padding: 18px; }
+.hub-main .competition-card { display: block; color: #fff; font-weight: bold; text-decoration: none; }
 .competition-card:hover { border-color: var(--sz-red); }
 .competition-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 20px; align-items: start; }
 .competition-layout > * { min-width: 0; }
@@ -11,12 +11,22 @@
 .hub-panel { margin-bottom: 18px; }
 .hub-panel h2 { font-size: 1.1rem; margin: 0 0 14px; }
 .table-wrap { overflow-x: auto; }
-.hub-scroll-hint { display: none; color: #526579; font-size: .8rem; }
-.hub-panel table { border-collapse: collapse; min-width: 520px; width: 100%; text-align: right; }
-.hub-panel th, .hub-panel td { padding: 8px; border-bottom: 1px solid var(--sz-line); }
-.hub-match, .hub-article { padding: 10px 0; border-top: 1px solid #e7ebf0; overflow-wrap: anywhere; }
-.hub-match time { display: block; color: #526579; font-size: .85rem; }
-.hub-score { direction: ltr; unicode-bidi: isolate; display: inline-block; font-weight: bold; margin: 0 8px; }
+.hub-scroll-hint { display: none; color: #d3e2f1; font-size: .8rem; }
+.hub-panel table { border-collapse: collapse; min-width: 740px; width: 100%; text-align: center; font-variant-numeric: tabular-nums; }
+.hub-panel th, .hub-panel td { padding: 11px 8px; border-bottom: 1px solid #385675; }
+.hub-panel thead { background: var(--sz-navy-dark); }
+.hub-panel .hub-team-name { text-align: right; min-width: 150px; }
+.hub-crest img, .hub-match-team img { width: 30px; height: 30px; object-fit: contain; }
+.hub-match, .hub-article { padding: 14px 0; border-top: 1px solid #385675; overflow-wrap: anywhere; }
+.hub-match-meta { display: flex; justify-content: space-between; gap: .75rem; color: #d3e2f1; font-size: .8rem; }
+.hub-match-meta span { color: #ff9aa1; font-weight: 800; }
+.hub-match-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .65rem; margin-top: .75rem; direction: ltr; }
+.hub-match-team { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.hub-match-team span { unicode-bidi: plaintext; }
+.hub-match-team:last-child { justify-content: flex-end; text-align: left; }
+.hub-score { direction: ltr; unicode-bidi: isolate; min-width: 4rem; text-align: center; color: #fff; font-weight: 900; }
+.hub-main .hub-article a { color: #fff; }
+.hub-timezone { color: var(--sz-muted); font-size: .8rem; text-align: left; }
 .hub-article img { width: 100%; max-height: 140px; object-fit: cover; border-radius: 8px; }
 @media (max-width: 700px) {
   .competition-layout { grid-template-columns: minmax(0, 1fr); }

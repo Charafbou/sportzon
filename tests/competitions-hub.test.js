@@ -7,7 +7,7 @@ const categoriesSource = readFileSync(new URL('../js/categories-config.js', impo
 const hubSource = readFileSync(new URL('../js/competitions.js', import.meta.url), 'utf8');
 
 async function loadHub(search, { fail = [], articles = [], matches = [], standings = [] } = {}) {
-  const ids = ['hub-title', 'hub-intro', 'competition-list', 'competition-content', 'hub-standings', 'hub-results', 'hub-fixtures', 'hub-articles'];
+  const ids = ['hub-title', 'hub-intro', 'hub-timezone', 'competition-list', 'competition-content', 'hub-standings', 'hub-results', 'hub-live-section', 'hub-live', 'hub-fixtures', 'hub-articles'];
   const nodes = Object.fromEntries(ids.map(id => [id, { innerHTML: '', textContent: '', hidden: true }]));
   const requests = [];
   const window = { SZArticleStore: { listPublished: async () => articles } };
@@ -35,9 +35,10 @@ test('hub offers only supported competitions and rejects unknown URLs', async ()
 
 test('competition shows its provider data and only related articles', async () => {
   const page = await loadHub('?league=PL', {
-    standings: [{ type: 'TOTAL', table: [{ position: 1, team: { name: 'First' }, points: 12 }] }],
+    standings: [{ type: 'TOTAL', table: [{ position: 1, team: { name: 'First', crest: 'https://example.test/crest.svg' }, goalsFor: 9, goalsAgainst: 4, points: 12 }] }],
     matches: [
-      { status: 'FINISHED', utcDate: '2020-01-01T10:00:00Z', homeTeam: { name: 'Home' }, awayTeam: { name: 'Away' }, score: { fullTime: { home: 2, away: 1 } } },
+      { status: 'FINISHED', utcDate: '2020-01-01T10:00:00Z', homeTeam: { name: 'Home', crest: 'https://example.test/home.svg' }, awayTeam: { name: 'Away', crest: 'https://cdn-icons-png.flaticon.com/512/53/53283.png' }, score: { fullTime: { home: 2, away: 1 } } },
+      { status: 'IN_PLAY', utcDate: '2020-01-02T10:00:00Z', homeTeam: { name: 'Live' }, score: { fullTime: { home: 1, away: 0 } } },
       { status: 'TIMED', utcDate: '2099-01-01T10:00:00Z', homeTeam: { name: 'Next' }, awayTeam: { name: 'Other' } },
       { status: 'POSTPONED', utcDate: '2099-01-02T10:00:00Z', homeTeam: { name: 'Postponed' } }
     ],
@@ -52,8 +53,17 @@ test('competition shows its provider data and only related articles', async () =
   assert.ok(page.requests.some(url => url.includes('league=PL&type=matches')));
   assert.match(page.nodes['hub-standings'].innerHTML, /First/);
   assert.match(page.nodes['hub-results'].innerHTML, /Home.*2 - 1.*Away/s);
+  assert.match(page.nodes['hub-results'].innerHTML, /home\.svg/);
+  assert.doesNotMatch(page.nodes['hub-results'].innerHTML, /flaticon/);
+  assert.match(page.nodes['hub-standings'].innerHTML, /crest\.svg/);
+  assert.match(page.nodes['hub-standings'].innerHTML, /<td>9<\/td><td>4<\/td>/);
+  assert.match(page.nodes['hub-standings'].innerHTML, /<td>—<\/td>/);
   assert.match(page.nodes['hub-fixtures'].innerHTML, /Next/);
-  assert.doesNotMatch(page.nodes['hub-fixtures'].innerHTML, /Postponed/);
+  assert.match(page.nodes['hub-fixtures'].innerHTML, /Postponed/);
+  assert.match(page.nodes['hub-fixtures'].innerHTML, /مؤجلة/);
+  assert.match(page.nodes['hub-live'].innerHTML, /Live.*1 - 0/s);
+  assert.doesNotMatch(page.nodes['hub-fixtures'].innerHTML, /Live/);
+  assert.equal(page.nodes['hub-live-section'].hidden, false);
   assert.match(page.nodes['hub-articles'].innerHTML, /Related/);
   assert.doesNotMatch(page.nodes['hub-articles'].innerHTML, /Unrelated/);
   assert.doesNotMatch(page.nodes['hub-articles'].innerHTML, /Substring|Conflict/);

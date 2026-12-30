@@ -13,6 +13,8 @@
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
   const FALLBACK_IMAGE = './assets/sport-zone-default.svg';
   const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
+  const teamCrest = (src, className = '') => src && src !== FALLBACK_CREST
+    ? `<img src="${escapeHTML(src)}" alt="" ${className ? `class="${className}"` : ''} onerror="this.hidden=true">` : '';
   const SPORTS_DATA_STORAGE_KEY = 'sz_sports_data_v5';
   const MANUAL_POSTS_STORAGE_KEY = 'sz_manual_posts';
   const BREAKING_REFRESH_MS = 60 * 1000;
@@ -166,7 +168,7 @@
     const number = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
     return table.map(row => ({
       position: number(row.position),
-      team: { name: row.team?.name || 'فريق', crest: row.team?.crest || FALLBACK_CREST },
+      team: { name: row.team?.name || 'فريق', crest: row.team?.crest || '' },
       playedGames: number(row.playedGames),
       points: number(row.points),
       won: number(row.won),
@@ -175,7 +177,7 @@
       goalsFor: number(row.goalsFor),
       goalsAgainst: number(row.goalsAgainst),
       goalDifference: number(row.goalDifference)
-    })).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
+    }));
   }
 
   function normalizeMatches(payload, league) {
@@ -187,7 +189,7 @@
       const finished = match.status === 'FINISHED';
       const status = {
         PAUSED: 'استراحة', POSTPONED: 'مؤجلة', SUSPENDED: 'موقوفة', CANCELLED: 'ملغاة'
-      }[match.status] || (live ? 'مباشر ⚡' : finished ? 'انتهت 🏁' : '');
+      }[match.status] || (live ? 'مباشر ⚡' : finished ? 'انتهت 🏁' : ['SCHEDULED', 'TIMED'].includes(match.status) ? 'قادمة' : '');
       const homeScore = match.score?.fullTime?.home ?? match.score?.regularTime?.home ?? match.score?.halfTime?.home;
       const awayScore = match.score?.fullTime?.away ?? match.score?.regularTime?.away ?? match.score?.halfTime?.away;
       const time = Number.isNaN(kickoff.getTime()) ? 'موعد غير محدد' : `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }).format(kickoff)} GMT`;
@@ -195,8 +197,8 @@
         id: `api-${match.id}`, league, leagueName: match.competition?.name || LEAGUE_NAMES[league],
         leagueCrest: match.competition?.emblem || '',
         home: match.homeTeam?.name || 'فريق غير محدد', away: match.awayTeam?.name || 'فريق غير محدد',
-        homeCrest: match.homeTeam?.crest || FALLBACK_CREST, awayCrest: match.awayTeam?.crest || FALLBACK_CREST,
-        scoreDisplay: (live || finished) && homeScore != null && awayScore != null ? `${homeScore} - ${awayScore}` : status && !live && !finished ? status : time,
+        homeCrest: match.homeTeam?.crest || '', awayCrest: match.awayTeam?.crest || '',
+        scoreDisplay: (live || finished) ? (homeScore != null && awayScore != null ? `${homeScore} - ${awayScore}` : '—') : ['SCHEDULED', 'TIMED'].includes(match.status) ? time : status || '—',
         statusText: status || (['SCHEDULED', 'TIMED'].includes(match.status) ? time : 'حالة المباراة غير متاحة'),
         date: dateString, kickoffTime: time, venue: match.venue || '',
         kickoff: Number.isNaN(kickoff.getTime()) ? '' : kickoff.toISOString(), dateCategory, isLive: live, isFinished: finished
@@ -383,12 +385,12 @@
         </span>
         <span class="sz-match-teams">
           <span class="sz-match-team">
-            <img src="${escapeHTML(match.homeCrest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            ${teamCrest(match.homeCrest)}
             <span>${escapeHTML(match.home)}</span>
           </span>
           <strong class="sz-match-score">${escapeHTML(match.scoreDisplay || 'VS')}</strong>
           <span class="sz-match-team">
-            <img src="${escapeHTML(match.awayCrest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            ${teamCrest(match.awayCrest)}
             <span>${escapeHTML(match.away)}</span>
           </span>
         </span>
@@ -428,9 +430,9 @@
     container.innerHTML = rows.length ? rows.map(row => `
       <div class="standings-row" role="row">
         <span class="standings-rank" role="cell">${stat(row.position)}</span>
-        ${detailed ? `<span class="standings-crest" role="cell"><img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'"></span>
+        ${detailed ? `<span class="standings-crest" role="cell">${teamCrest(row.team?.crest)}</span>
         <span class="standings-team-name" role="cell">${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>` : `<span class="standings-team" role="cell">
-          <img src="${escapeHTML(row.team?.crest || FALLBACK_CREST)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+          ${teamCrest(row.team?.crest)}
           <span>${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>
         </span>`}
         <span class="standings-played" role="cell">${stat(row.playedGames)}</span>
@@ -774,14 +776,14 @@
           </div>
           <button type="button" aria-label="إغلاق تفاصيل المباراة" onclick="window.closeMatchModal()" class="w-9 h-9 rounded-full bg-gray-800 hover:bg-gray-700">✕</button>
         </header>
-        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div dir="ltr" class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <div class="flex min-w-0 flex-col items-center gap-2">
-            <img src="${escapeHTML(match.homeCrest || FALLBACK_CREST)}" alt="" class="w-10 h-10 object-contain" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            ${teamCrest(match.homeCrest, 'w-10 h-10 object-contain')}
             <span class="text-sm font-bold">${escapeHTML(match.home)}</span>
           </div>
           <strong class="rounded-xl bg-[#0d151f] px-4 py-2 text-xl font-black text-sky-400">${escapeHTML(match.scoreDisplay || 'VS')}</strong>
           <div class="flex min-w-0 flex-col items-center gap-2">
-            <img src="${escapeHTML(match.awayCrest || FALLBACK_CREST)}" alt="" class="w-10 h-10 object-contain" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+            ${teamCrest(match.awayCrest, 'w-10 h-10 object-contain')}
             <span class="text-sm font-bold">${escapeHTML(match.away)}</span>
           </div>
         </div>

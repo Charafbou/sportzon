@@ -2455,11 +2455,79 @@ body.sz-article-page .morocco-time {
 /* تثبيت أبعاد صور المقالات لتقليل CLS */
 .news-card img,
 .article-card img,
-.video-card img,
-img[src*="ibb.co"],
-img[src*="unsplash.com"] {
+.video-card img {
   aspect-ratio: 16 / 9;
   width: 100%;
   height: auto;
   object-fit: cover;
+}
+
+.sz-primary-nav-inner,
+.sz-other-sports-nav-inner,
+#leagueNavContainer,
+body[data-page="news"] .league-nav,
+body[data-page="matches"] .league-nav,
+body[data-page="standings"] .league-nav {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+body[data-page="matches"] .sz-match-row {
+  background: var(--sz-navy);
+  border-color: #28496b;
+  color: #fff;
+}
+
+body[data-page="matches"] .sz-match-row:hover,
+body[data-page="matches"] .sz-match-row:focus-visible {
+  background: #193d66;
+  border-color: var(--sz-red);
+}
+
+body[data-page="matches"] .sz-match-header,
+body[data-page="matches"] .sz-match-footer {
+  border-color: #385675;
+  color: #d3e2f1;
+}
+
+body[data-page="matches"] .sz-match-league,
+body[data-page="matches"] .sz-match-score { color: #fff; }
+body[data-page="matches"] .sz-match-status { color: #ffb4ba; }
+.sz-match-teams { direction: ltr; }
+.sz-match-team span { unicode-bidi: plaintext; }
+
+body[data-page="matches"] #leagueNavContainer .league-tab-btn.active,
+body[data-page="standings"] #leagueNavContainer .league-tab-btn.active {
+  background: var(--sz-red) !important;
+  color: #fff !important;
+}
+
+body[data-page="standings"] .standings-head,
+body[data-page="standings"] .standings-row {
+  grid-template-columns: 2rem 4rem minmax(12rem, 1fr) repeat(7, 3.5rem) 4rem;
+  min-width: 57rem;
+  gap: .35rem;
+}
+
+body[data-page="standings"] .standings-row,
+body[data-page="standings"] .standings-row:nth-child(even) {
+  background: var(--sz-navy);
+  border-color: #385675;
+  color: #fff;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body[data-page="standings"] .standings-rank,
+body[data-page="standings"] .standings-points { color: #fff; }
+body[data-page="standings"] .standings-team-name { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+
+@media (max-width: 620px) {
+  body[data-page="news"] .header-info > span,
+  body[data-page="matches"] .header-info > span,
+  body[data-page="standings"] .header-info > span { display: block; }
+  body[data-page="news"] .header-inner,
+  body[data-page="matches"] .header-inner,
+  body[data-page="standings"] .header-inner { flex-wrap: wrap; padding-block: .6rem; }
 }

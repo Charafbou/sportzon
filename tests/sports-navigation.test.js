@@ -303,13 +303,12 @@ test('empty, failed and unavailable sports responses never invent results', asyn
   assert.ok(!page.requests.some(request => request.url.searchParams.get('league') === 'ECL'));
 });
 
-test('standings UI follows provider positions, not points, and retains all column values', async () => {
+test('standings UI preserves provider order and retains all column values', async () => {
   const page = createSportsPage('standings');
   await settleSportsPage();
   const rowMarkup = page.nodes.standingsTableBody.innerHTML;
 
-  assert.ok(rowMarkup.indexOf('leader-PL-team') < rowMarkup.indexOf('runner-up-PL-team'));
-  assert.ok(rowMarkup.indexOf('>1</span>') < rowMarkup.indexOf('>2</span>'));
+  assert.ok(rowMarkup.indexOf('runner-up-PL-team') < rowMarkup.indexOf('leader-PL-team'));
   for (const value of ['PL-1.svg', 'PL-2.svg', '>8</span>', '>1</span>', '>0</span>', '>7</span>', '>2</span>', '>20</span>', '>-18</span>', '>3</span>']) {
     assert.ok(rowMarkup.includes(value), `rendered standings should include ${value}`);
   }
@@ -324,6 +323,14 @@ test('standings display missing statistics as unavailable, not fabricated zeros'
   const cells = [...page.nodes.standingsTableBody.innerHTML.matchAll(/role="cell"[^>]*>([\s\S]*?)<\/span>/g)].map(match => match[1].trim());
   assert.equal(cells[0], '—');
   assert.deepEqual(cells.slice(3), ['0', '—', '—', '—', '—', '—', '—', '0']);
+});
+
+test('standings do not display generic fallback icons as club crests', async () => {
+  const page = createSportsPage('standings', { standingsRows: [
+    { position: 1, team: { name: 'Unknown', crest: 'https://cdn-icons-png.flaticon.com/512/53/53283.png' } }
+  ] });
+  await settleSportsPage();
+  assert.doesNotMatch(page.nodes.standingsTableBody.innerHTML, /flaticon/);
 });
 
 test('standings mobile wrapper is keyboard accessible and no data columns are hidden', () => {

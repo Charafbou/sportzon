@@ -12,6 +12,8 @@
   })[char]);
   const normalize = value => String(value || '').toLowerCase().normalize('NFKC')
     .replace(/[\u064B-\u065F\u0670]/g, '').replace(/ـ/g, '').replace(/[إأآٱ]/g, 'ا').trim();
+  const crest = team => team?.crest && team.crest !== 'https://cdn-icons-png.flaticon.com/512/53/53283.png'
+    ? `<img src="${escape(team.crest)}" alt="" onerror="this.hidden=true">` : '';
 
   function isRelatedArticle(article, item) {
     const classified = ['league', 'categorySlug', 'category'].map(field => {
@@ -33,19 +35,22 @@
     if (!groups.length) return 'لا يتوفر ترتيب لهذه المنافسة أو المرحلة من المصدر الحالي.';
     return groups.map(group => `${group.group ? `<h3>${escape(group.group)}</h3>` : ''}
       <div class="table-wrap" tabindex="0" role="region" aria-label="جدول الترتيب">
-      <table><thead><tr><th scope="col">#</th><th scope="col">الفريق</th><th scope="col">لعب</th><th scope="col">فاز</th><th scope="col">تعادل</th><th scope="col">خسر</th><th scope="col">فارق الأهداف</th><th scope="col">النقاط</th></tr></thead>
-      <tbody>${group.table.map(row => `<tr><td>${escape(row.position ?? '—')}</td><td>${escape(row.team?.name || 'فريق غير محدد')}</td><td>${escape(row.playedGames ?? '—')}</td><td>${escape(row.won ?? '—')}</td><td>${escape(row.draw ?? '—')}</td><td>${escape(row.lost ?? '—')}</td><td>${escape(row.goalDifference ?? '—')}</td><td>${escape(row.points ?? '—')}</td></tr>`).join('')}</tbody></table></div>`).join('');
+      <table><thead><tr><th scope="col">#</th><th scope="col">الشعار</th><th scope="col">الفريق</th><th scope="col">لعب</th><th scope="col">فاز</th><th scope="col">تعادل</th><th scope="col">خسر</th><th scope="col">له</th><th scope="col">عليه</th><th scope="col">الفارق</th><th scope="col">النقاط</th></tr></thead>
+      <tbody>${group.table.map(row => `<tr><td>${escape(row.position ?? '—')}</td><td class="hub-crest">${crest(row.team)}</td><td class="hub-team-name">${escape(row.team?.name || 'فريق غير محدد')}</td><td>${escape(row.playedGames ?? '—')}</td><td>${escape(row.won ?? '—')}</td><td>${escape(row.draw ?? '—')}</td><td>${escape(row.lost ?? '—')}</td><td>${escape(row.goalsFor ?? '—')}</td><td>${escape(row.goalsAgainst ?? '—')}</td><td>${escape(row.goalDifference ?? '—')}</td><td>${escape(row.points ?? '—')}</td></tr>`).join('')}</tbody></table></div>`).join('');
   }
 
   function renderMatches(items, empty) {
     if (!items.length) return empty;
     return items.map(match => {
       const date = new Date(match.utcDate);
-      const time = Number.isNaN(date.getTime()) ? 'موعد غير محدد' : `${new Intl.DateTimeFormat('ar', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }).format(date)} GMT`;
-      const home = match.score?.fullTime?.home;
-      const away = match.score?.fullTime?.away;
-      const score = home != null && away != null ? `${escape(home)} - ${escape(away)}` : 'ضد';
-      return `<div class="hub-match"><time>${escape(time)}</time>${escape(match.homeTeam?.name || 'فريق غير محدد')} <span class="hub-score">${score}</span> ${escape(match.awayTeam?.name || 'فريق غير محدد')}</div>`;
+      const time = Number.isNaN(date.getTime()) ? 'موعد غير محدد' : new Intl.DateTimeFormat('ar', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }).format(date);
+      const live = ['IN_PLAY', 'LIVE', 'PAUSED'].includes(match.status);
+      const finished = match.status === 'FINISHED';
+      const home = match.score?.fullTime?.home ?? match.score?.regularTime?.home ?? match.score?.halfTime?.home;
+      const away = match.score?.fullTime?.away ?? match.score?.regularTime?.away ?? match.score?.halfTime?.away;
+      const score = (live || finished) && home != null && away != null ? `${escape(home)} - ${escape(away)}` : '—';
+      const status = { FINISHED: 'انتهت', IN_PLAY: 'مباشر', LIVE: 'مباشر', PAUSED: 'استراحة', POSTPONED: 'مؤجلة', SCHEDULED: 'قادمة', TIMED: 'قادمة' }[match.status] || 'الحالة غير متاحة';
+      return `<div class="hub-match"><div class="hub-match-meta"><span>${status}</span><time>${escape(time)}</time></div><div class="hub-match-teams"><span class="hub-match-team">${crest(match.homeTeam)}<span>${escape(match.homeTeam?.name || 'فريق غير محدد')}</span></span><strong class="hub-score">${score}</strong><span class="hub-match-team">${crest(match.awayTeam)}<span>${escape(match.awayTeam?.name || 'فريق غير محدد')}</span></span></div></div>`;
     }).join('');
   }
 
@@ -66,8 +71,11 @@
     const sorted = matches.value.matches.filter(match => !Number.isNaN(Date.parse(match.utcDate)))
       .sort((a, b) => Date.parse(a.utcDate) - Date.parse(b.utcDate));
     const results = sorted.filter(match => match.status === 'FINISHED').slice(-6).reverse();
-    const fixtures = sorted.filter(match => ['SCHEDULED', 'TIMED'].includes(match.status) && Date.parse(match.utcDate) >= Date.now()).slice(0, 6);
+    const live = sorted.filter(match => ['IN_PLAY', 'LIVE', 'PAUSED'].includes(match.status));
+    const fixtures = sorted.filter(match => ['SCHEDULED', 'TIMED', 'POSTPONED'].includes(match.status) && Date.parse(match.utcDate) >= Date.now()).slice(0, 6);
     node('hub-results').innerHTML = renderMatches(results, 'لا توجد نتائج سابقة متاحة في الموسم الحالي.');
+    node('hub-live-section').hidden = !live.length;
+    node('hub-live').innerHTML = renderMatches(live, '');
     node('hub-fixtures').innerHTML = renderMatches(fixtures, 'لا توجد مباريات قادمة متاحة في الموسم الحالي.');
   }
 
@@ -102,7 +110,8 @@
     node('hub-intro').textContent = 'هذه المنافسة غير متاحة من مصدر البيانات الحالي.';
   } else {
     node('hub-title').textContent = `${competition.icon} ${competition.label}`;
-    node('hub-intro').textContent = 'الترتيب وآخر النتائج والمواعيد المتاحة للموسم الحالي من Football-Data.org، بتوقيت GMT.';
+    node('hub-intro').textContent = '';
+    node('hub-timezone').hidden = false;
     node('competition-content').hidden = false;
     document.title = `${competition.label} | SPORT ZONE`;
     loadSports(competition);
