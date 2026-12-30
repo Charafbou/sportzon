@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/styles.css">
-  <link rel="stylesheet" href="/css/style.css?v=3.6">
+  <link rel="stylesheet" href="/css/style.css?v=3.7">
 </head>
 <body data-page="standings">
   <div class="top-bar">
@@ -61,8 +61,7 @@
         <h2>📊 جدول الترتيب</h2>
         <span id="currentLeagueStandingsTitle" class="league-title">الدوري الإنجليزي 🏴</span>
       </div>
-      <p id="standings-scroll-hint" class="standings-scroll-hint">↔ اسحب الجدول أفقياً لعرض جميع الإحصائيات</p>
-      <div id="standingsTableContainer" role="region" aria-label="جدول ترتيب الدوري" aria-describedby="standings-scroll-hint" tabindex="0">
+      <div id="standingsTableContainer" role="table" aria-label="جدول ترتيب الدوري">
         <div class="standings-head" role="row">
           <span role="columnheader">#</span>
           <span class="standings-crest-heading" role="columnheader">الشعار</span>
@@ -106,6 +105,6 @@
   <script src="./js/supabase-config.js?v=1" defer></script>
   <script src="./js/article-store.js?v=1" defer></script>
   <script src="./js/categories-config.js?v=3.4" defer></script>
-  <script src="./js/app.js?v=3.6" defer></script>
+  <script src="./js/app.js?v=3.7" defer></script>
 </body>
 </html>

@@ -12,8 +12,10 @@
   })[char]);
   const normalize = value => String(value || '').toLowerCase().normalize('NFKC')
     .replace(/[\u064B-\u065F\u0670]/g, '').replace(/ـ/g, '').replace(/[إأآٱ]/g, 'ا').trim();
-  const crest = team => team?.crest && team.crest !== 'https://cdn-icons-png.flaticon.com/512/53/53283.png'
-    ? `<img src="${escape(team.crest)}" alt="" onerror="this.hidden=true">` : '';
+  const crest = team => {
+    const available = team?.crest && team.crest !== 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
+    return `<span class="team-crest">${available ? `<img src="${escape(team.crest)}" alt="" onerror="this.style.display='none';this.nextElementSibling.hidden=false">` : ''}<span class="team-crest-fallback" aria-label="الشعار غير متاح"${available ? ' hidden' : ''}>—</span></span>`;
+  };
 
   function isRelatedArticle(article, item) {
     const classified = ['league', 'categorySlug', 'category'].map(field => {
@@ -36,21 +38,25 @@
     return groups.map(group => `${group.group ? `<h3>${escape(group.group)}</h3>` : ''}
       <div class="table-wrap" tabindex="0" role="region" aria-label="جدول الترتيب">
       <table><thead><tr><th scope="col">#</th><th scope="col">الشعار</th><th scope="col">الفريق</th><th scope="col">لعب</th><th scope="col">فاز</th><th scope="col">تعادل</th><th scope="col">خسر</th><th scope="col">له</th><th scope="col">عليه</th><th scope="col">الفارق</th><th scope="col">النقاط</th></tr></thead>
-      <tbody>${group.table.map(row => `<tr><td>${escape(row.position ?? '—')}</td><td class="hub-crest">${crest(row.team)}</td><td class="hub-team-name">${escape(row.team?.name || 'فريق غير محدد')}</td><td>${escape(row.playedGames ?? '—')}</td><td>${escape(row.won ?? '—')}</td><td>${escape(row.draw ?? '—')}</td><td>${escape(row.lost ?? '—')}</td><td>${escape(row.goalsFor ?? '—')}</td><td>${escape(row.goalsAgainst ?? '—')}</td><td>${escape(row.goalDifference ?? '—')}</td><td>${escape(row.points ?? '—')}</td></tr>`).join('')}</tbody></table></div>`).join('');
+      <tbody>${group.table.map(row => {
+        const stat = (label, value) => `<td data-label="${label}" aria-label="${label} ${escape(value ?? '—')}">${escape(value ?? '—')}</td>`;
+        return `<tr><td class="hub-rank">${escape(row.position ?? '—')}</td><td class="hub-crest">${crest(row.team)}</td><td class="hub-team-name">${escape(row.team?.name || 'فريق غير محدد')}</td>${stat('لعب', row.playedGames)}${stat('فاز', row.won)}${stat('تعادل', row.draw)}${stat('خسر', row.lost)}${stat('له', row.goalsFor)}${stat('عليه', row.goalsAgainst)}${stat('الفارق', row.goalDifference)}${stat('النقاط', row.points)}</tr>`;
+      }).join('')}</tbody></table></div>`).join('');
   }
 
   function renderMatches(items, empty) {
     if (!items.length) return empty;
     return items.map(match => {
-      const date = new Date(match.utcDate);
+      const date = new Date(match.utcDate || NaN);
       const time = Number.isNaN(date.getTime()) ? 'موعد غير محدد' : new Intl.DateTimeFormat('ar', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }).format(date);
       const live = ['IN_PLAY', 'LIVE', 'PAUSED'].includes(match.status);
       const finished = match.status === 'FINISHED';
       const home = match.score?.fullTime?.home ?? match.score?.regularTime?.home ?? match.score?.halfTime?.home;
       const away = match.score?.fullTime?.away ?? match.score?.regularTime?.away ?? match.score?.halfTime?.away;
-      const score = (live || finished) && home != null && away != null ? `${escape(home)} - ${escape(away)}` : '—';
+      const kickoff = Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+      const score = (live || finished) && home != null && away != null ? `${escape(home)} - ${escape(away)}` : ['SCHEDULED', 'TIMED'].includes(match.status) ? kickoff : '—';
       const status = { FINISHED: 'انتهت', IN_PLAY: 'مباشر', LIVE: 'مباشر', PAUSED: 'استراحة', POSTPONED: 'مؤجلة', SCHEDULED: 'قادمة', TIMED: 'قادمة' }[match.status] || 'الحالة غير متاحة';
-      return `<div class="hub-match"><div class="hub-match-meta"><span>${status}</span><time>${escape(time)}</time></div><div class="hub-match-teams"><span class="hub-match-team">${crest(match.homeTeam)}<span>${escape(match.homeTeam?.name || 'فريق غير محدد')}</span></span><strong class="hub-score">${score}</strong><span class="hub-match-team">${crest(match.awayTeam)}<span>${escape(match.awayTeam?.name || 'فريق غير محدد')}</span></span></div></div>`;
+      return `<div class="hub-match"><div class="hub-match-meta"><span>${status}</span><time>${match.status === 'POSTPONED' ? 'الموعد السابق: ' : ''}${escape(time)}</time></div><div class="hub-match-teams"><span class="hub-match-team">${crest(match.homeTeam)}<span>${escape(match.homeTeam?.name || 'فريق غير محدد')}</span></span><strong class="hub-score">${score}</strong><span class="hub-match-team">${crest(match.awayTeam)}<span>${escape(match.awayTeam?.name || 'فريق غير محدد')}</span></span></div></div>`;
     }).join('');
   }
 
@@ -110,8 +116,7 @@
     node('hub-intro').textContent = 'هذه المنافسة غير متاحة من مصدر البيانات الحالي.';
   } else {
     node('hub-title').textContent = `${competition.icon} ${competition.label}`;
-    node('hub-intro').textContent = '';
-    node('hub-timezone').hidden = false;
+    node('hub-intro').hidden = true;
     node('competition-content').hidden = false;
     document.title = `${competition.label} | SPORT ZONE`;
     loadSports(competition);

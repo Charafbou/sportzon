@@ -13,8 +13,10 @@
   const ENABLE_LIVE_API = !['localhost', '127.0.0.1'].includes(location.hostname);
   const FALLBACK_IMAGE = './assets/sport-zone-default.svg';
   const FALLBACK_CREST = 'https://cdn-icons-png.flaticon.com/512/53/53283.png';
-  const teamCrest = (src, className = '') => src && src !== FALLBACK_CREST
-    ? `<img src="${escapeHTML(src)}" alt="" ${className ? `class="${className}"` : ''} onerror="this.hidden=true">` : '';
+  const teamCrest = (src, className = '') => {
+    const available = src && src !== FALLBACK_CREST;
+    return `<span class="team-crest">${available ? `<img src="${escapeHTML(src)}" alt="" ${className ? `class="${className}"` : ''} onerror="this.style.display='none';this.nextElementSibling.hidden=false">` : ''}<span class="team-crest-fallback" aria-label="الشعار غير متاح"${available ? ' hidden' : ''}>—</span></span>`;
+  };
   const SPORTS_DATA_STORAGE_KEY = 'sz_sports_data_v5';
   const MANUAL_POSTS_STORAGE_KEY = 'sz_manual_posts';
   const BREAKING_REFRESH_MS = 60 * 1000;
@@ -182,7 +184,7 @@
 
   function normalizeMatches(payload, league) {
     return (Array.isArray(payload?.matches) ? payload.matches : []).map(match => {
-      const kickoff = new Date(match.utcDate);
+      const kickoff = new Date(match.utcDate || NaN);
       const dateString = Number.isNaN(kickoff.getTime()) ? '' : new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(kickoff);
       const dateCategory = dateString === utcDate(0) ? 'today' : dateString === utcDate(-1) ? 'yesterday' : dateString === utcDate(1) ? 'tomorrow' : '';
       const live = ['IN_PLAY', 'LIVE', 'PAUSED'].includes(match.status);
@@ -200,7 +202,7 @@
         homeCrest: match.homeTeam?.crest || '', awayCrest: match.awayTeam?.crest || '',
         scoreDisplay: (live || finished) ? (homeScore != null && awayScore != null ? `${homeScore} - ${awayScore}` : '—') : ['SCHEDULED', 'TIMED'].includes(match.status) ? time : status || '—',
         statusText: status || (['SCHEDULED', 'TIMED'].includes(match.status) ? time : 'حالة المباراة غير متاحة'),
-        date: dateString, kickoffTime: time, venue: match.venue || '',
+        date: dateString, kickoffTime: time, statusCode: match.status, venue: match.venue || '',
         kickoff: Number.isNaN(kickoff.getTime()) ? '' : kickoff.toISOString(), dateCategory, isLive: live, isFinished: finished
       };
     }).sort((a, b) => (a.kickoff || '').localeCompare(b.kickoff || ''));
@@ -394,7 +396,7 @@
             <span>${escapeHTML(match.away)}</span>
           </span>
         </span>
-        <span class="sz-match-footer"><span>${escapeHTML(match.date || '')}</span><span>عرض تفاصيل المباراة</span></span>
+        <span class="sz-match-footer"><span>${match.statusCode === 'POSTPONED' ? 'الموعد السابق: ' : ''}${escapeHTML(match.date || 'موعد غير محدد')}${match.date ? ` • ${escapeHTML(match.kickoffTime)}` : ''}</span><span>عرض تفاصيل المباراة</span></span>
       </button>
     `).join('');
     const ticker = document.getElementById('tickerMatchesContainer');
@@ -435,14 +437,14 @@
           ${teamCrest(row.team?.crest)}
           <span>${escapeHTML(row.team?.name || 'فريق غير محدد')}</span>
         </span>`}
-        <span class="standings-played" role="cell">${stat(row.playedGames)}</span>
-        ${detailed ? `<span class="standings-extra" role="cell">${stat(row.won)}</span>
-        <span class="standings-extra" role="cell">${stat(row.draw)}</span>
-        <span class="standings-extra" role="cell">${stat(row.lost)}</span>
-        <span class="standings-extra" role="cell">${stat(row.goalsFor)}</span>
-        <span class="standings-extra" role="cell">${stat(row.goalsAgainst)}</span>
-        <span class="standings-extra" role="cell">${stat(row.goalDifference)}</span>` : ''}
-        <span class="standings-points" role="cell">${stat(row.points)}</span>
+        <span class="standings-played" role="cell" data-label="لعب" aria-label="لعب ${stat(row.playedGames)}">${stat(row.playedGames)}</span>
+        ${detailed ? `<span class="standings-extra" role="cell" data-label="فاز" aria-label="فاز ${stat(row.won)}">${stat(row.won)}</span>
+        <span class="standings-extra" role="cell" data-label="تعادل" aria-label="تعادل ${stat(row.draw)}">${stat(row.draw)}</span>
+        <span class="standings-extra" role="cell" data-label="خسر" aria-label="خسر ${stat(row.lost)}">${stat(row.lost)}</span>
+        <span class="standings-extra" role="cell" data-label="له" aria-label="له ${stat(row.goalsFor)}">${stat(row.goalsFor)}</span>
+        <span class="standings-extra" role="cell" data-label="عليه" aria-label="عليه ${stat(row.goalsAgainst)}">${stat(row.goalsAgainst)}</span>
+        <span class="standings-extra" role="cell" data-label="الفارق" aria-label="فارق الأهداف ${stat(row.goalDifference)}">${stat(row.goalDifference)}</span>` : ''}
+        <span class="standings-points" role="cell" data-label="النقاط" aria-label="النقاط ${stat(row.points)}">${stat(row.points)}</span>
       </div>
     `).join('') : `<div class="standings-empty" role="status">${error
       ? 'تعذر تحميل جدول الترتيب من مصدر البيانات؛ لم تُعرض بيانات بديلة.'

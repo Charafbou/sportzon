@@ -256,6 +256,8 @@ test('postponed fixtures are labelled rather than shown as scheduled', async () 
   const page = createSportsPage('matches', { matchStatus: 'POSTPONED' });
   await settleSportsPage();
   assert.match(page.nodes.todayMatchesWidget.innerHTML, /مؤجلة/);
+  assert.match(page.nodes.todayMatchesWidget.innerHTML, /الموعد السابق/);
+  assert.match(page.nodes.todayMatchesWidget.innerHTML, /GMT/);
   assert.doesNotMatch(page.nodes.todayMatchesWidget.innerHTML, /انتهت/);
 });
 
@@ -331,12 +333,12 @@ test('standings do not display generic fallback icons as club crests', async () 
   ] });
   await settleSportsPage();
   assert.doesNotMatch(page.nodes.standingsTableBody.innerHTML, /flaticon/);
+  assert.match(page.nodes.standingsTableBody.innerHTML, /الشعار غير متاح/);
 });
 
-test('standings mobile wrapper is keyboard accessible and no data columns are hidden', () => {
-  assert.match(standingsPageSource, /role="region"[^>]*aria-label="جدول ترتيب الدوري"[^>]*aria-describedby="standings-scroll-hint"[^>]*tabindex="0"/);
-  assert.match(standingsPageSource, /id="standings-scroll-hint"[^>]*>[^<]*اسحب الجدول أفقياً/);
-  assert.match(stylesSource, /body\[data-page="standings"\] #standingsTableContainer\s*\{[^}]*overflow-x:\s*auto/s);
+test('standings mobile cards retain accessible labeled statistics', () => {
+  assert.match(standingsPageSource, /role="table"[^>]*aria-label="جدول ترتيب الدوري"/);
+  assert.match(stylesSource, /@media \(max-width: 1100px\)[\s\S]*?#standingsTableContainer \{ overflow: visible/);
   assert.doesNotMatch(stylesSource, /body\[data-page="standings"\] \.standings-extra\s*\{[^}]*display:\s*none/s);
   assert.match(stylesSource, /body\[data-page="standings"\] \.standings-head,[\s\S]*?min-width:\s*45rem/);
   for (const heading of ['الشعار', 'الفريق', 'لعب (P)', 'فاز', 'تعادل', 'خسر', 'له', 'عليه', 'فارق الأهداف', 'النقاط (PTS)']) {

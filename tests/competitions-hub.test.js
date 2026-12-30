@@ -7,7 +7,7 @@ const categoriesSource = readFileSync(new URL('../js/categories-config.js', impo
 const hubSource = readFileSync(new URL('../js/competitions.js', import.meta.url), 'utf8');
 
 async function loadHub(search, { fail = [], articles = [], matches = [], standings = [] } = {}) {
-  const ids = ['hub-title', 'hub-intro', 'hub-timezone', 'competition-list', 'competition-content', 'hub-standings', 'hub-results', 'hub-live-section', 'hub-live', 'hub-fixtures', 'hub-articles'];
+  const ids = ['hub-title', 'hub-intro', 'competition-list', 'competition-content', 'hub-standings', 'hub-results', 'hub-live-section', 'hub-live', 'hub-fixtures', 'hub-articles'];
   const nodes = Object.fromEntries(ids.map(id => [id, { innerHTML: '', textContent: '', hidden: true }]));
   const requests = [];
   const window = { SZArticleStore: { listPublished: async () => articles } };
@@ -56,11 +56,15 @@ test('competition shows its provider data and only related articles', async () =
   assert.match(page.nodes['hub-results'].innerHTML, /home\.svg/);
   assert.doesNotMatch(page.nodes['hub-results'].innerHTML, /flaticon/);
   assert.match(page.nodes['hub-standings'].innerHTML, /crest\.svg/);
-  assert.match(page.nodes['hub-standings'].innerHTML, /<td>9<\/td><td>4<\/td>/);
-  assert.match(page.nodes['hub-standings'].innerHTML, /<td>—<\/td>/);
+  assert.match(page.nodes['hub-standings'].innerHTML, /data-label="له" aria-label="له 9">9<\/td>/);
+  assert.match(page.nodes['hub-standings'].innerHTML, /data-label="عليه" aria-label="عليه 4">4<\/td>/);
+  assert.match(page.nodes['hub-standings'].innerHTML, /aria-label="لعب —">—<\/td>/);
+  assert.match(page.nodes['hub-results'].innerHTML, /الشعار غير متاح/);
   assert.match(page.nodes['hub-fixtures'].innerHTML, /Next/);
   assert.match(page.nodes['hub-fixtures'].innerHTML, /Postponed/);
   assert.match(page.nodes['hub-fixtures'].innerHTML, /مؤجلة/);
+  assert.match(page.nodes['hub-fixtures'].innerHTML, /الموعد السابق/);
+  assert.match(page.nodes['hub-fixtures'].innerHTML, /10:00/);
   assert.match(page.nodes['hub-live'].innerHTML, /Live.*1 - 0/s);
   assert.doesNotMatch(page.nodes['hub-fixtures'].innerHTML, /Live/);
   assert.equal(page.nodes['hub-live-section'].hidden, false);

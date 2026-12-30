@@ -2523,7 +2523,72 @@ body[data-page="standings"] .standings-rank,
 body[data-page="standings"] .standings-points { color: #fff; }
 body[data-page="standings"] .standings-team-name { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 
+.team-crest {
+  display: inline-flex;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+}
+
+.team-crest-fallback {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid #9cadbd;
+  border-radius: 50%;
+  color: #b8c5d2;
+  line-height: 1;
+}
+
+.team-crest-fallback[hidden] { display: none; }
+
+@media (max-width: 1100px) {
+  body[data-page="standings"] #standingsTableContainer { overflow: visible; }
+  body[data-page="standings"] .standings-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  body[data-page="standings"] .standings-row,
+  body[data-page="standings"] .standings-row:nth-child(even) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    min-width: 0;
+    gap: .45rem;
+    margin-bottom: .65rem;
+    padding: .8rem;
+    border: 1px solid #385675;
+    border-radius: .45rem;
+  }
+  body[data-page="standings"] .standings-team-name { grid-column: span 2; font-size: .85rem; }
+  body[data-page="standings"] .standings-row [data-label] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .2rem;
+    min-width: 0;
+    padding: .35rem .1rem;
+    background: var(--sz-navy-dark);
+    border-radius: .25rem;
+  }
+  body[data-page="standings"] .standings-row [data-label]::before {
+    content: attr(data-label);
+    color: #d3e2f1;
+    font-size: .7rem;
+    direction: rtl;
+  }
+}
+
 @media (max-width: 620px) {
+  body[data-page="matches"] .sz-match-header,
+  body[data-page="matches"] .sz-match-footer { flex-wrap: wrap; }
   body[data-page="news"] .header-info > span,
   body[data-page="matches"] .header-info > span,
   body[data-page="standings"] .header-info > span { display: block; }
