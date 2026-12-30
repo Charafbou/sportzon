@@ -843,18 +843,51 @@ body.sz-home > footer a:hover {
   }
 
   .sz-breaking-inner {
-    min-height: 42px;
+    box-sizing: border-box;
+    height: 42px;
+    min-height: 0;
+    flex-wrap: nowrap;
     gap: 0.55rem;
     padding-inline: 0.75rem;
+    white-space: nowrap;
   }
 
   .sz-breaking-label {
+    white-space: nowrap;
     padding-inline: 0.5rem;
     font-size: 0.7rem;
   }
 
-  .sz-breaking-headline {
-    font-size: 0.72rem;
+  .sz-breaking-viewport {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .sz-breaking-track {
+    width: max-content;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    white-space: nowrap;
+    animation-direction: reverse;
+  }
+
+  .sz-breaking-viewport:hover .sz-breaking-track {
+    animation-play-state: running;
+  }
+
+  .sz-breaking-group {
+    flex: 0 0 max-content;
+    min-width: 100cqi;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .sz-breaking-item {
+    padding-inline: 0.8rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: nowrap;
   }
 
   body.sz-home > .max-w-7xl {
