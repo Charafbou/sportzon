@@ -30,7 +30,13 @@ export default async function handler(req, res) {
     }
 
     // المفتاح مدمج مباشرة لتفادي مشاكل إعدادات Vercel
-    const token = process.env.FOOTBALL_DATA_TOKEN || "eba4f3dbffff48ff8dd42b3a8f11793b";
+   const token = process.env.FOOTBALL_DATA_TOKEN;
+
+if (!token) {
+  return res.status(500).json({
+    error: "Football API token is not configured"
+  });
+}
 
     let endpoint = "";
 
