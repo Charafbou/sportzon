@@ -27,7 +27,8 @@ function createNode() {
     addEventListener() {},
     setAttribute(name, value) { this.attributes[name] = value; },
     querySelector() { return null; },
-    querySelectorAll() { return []; }
+    querySelectorAll() { return []; },
+    getBoundingClientRect() { return { top: 0 }; }
   };
 }
 
@@ -121,6 +122,7 @@ function createSportsPage(page, { failureStatuses = {}, emptyStandingsLeagues = 
   }
 
   const window = {
+    innerHeight: 800,
     SZArticleStore: { listPublished: async () => [], listBreakingActive: async () => [] },
     addEventListener() {},
     scrollTo() {},

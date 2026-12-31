@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" />
   
   <!-- Primary SEO Meta Tags -->
   <title>SPORT ZONE | المنصة الرياضية العربية الأولى - sportzon.biz</title>
@@ -43,6 +46,22 @@
   <!-- Custom Design System CSS -->
   <link rel="stylesheet" href="/css/styles.css" />
   <link rel="stylesheet" href="/css/style.css?v=3.7" />
+  <style>
+    /* Approximate Tajawal navigation metrics until the web font loads. */
+    @font-face {
+      font-family: "Tajawal nav fallback";
+      src: local("Arial");
+      size-adjust: 138%;
+    }
+    html { scrollbar-gutter: stable; }
+    body.sz-home .sz-primary-nav { font-family: Tajawal, "Tajawal nav fallback", Arial, sans-serif; }
+    .sz-breaking-pending { min-height: 48px; }
+    body.sz-home #heroArticleContainer.sz-hero-loading { min-height: max(340px, clamp(18rem, 32vw, 27rem)); }
+    @media (max-width: 640px) {
+      .sz-breaking-pending { min-height: 42px; }
+      body.sz-home #heroArticleContainer.sz-hero-loading { min-height: 340px; }
+    }
+  </style>
 
   <!-- Structured Data JSON-LD for SEO -->
   <script type="application/ld+json">
@@ -171,21 +190,23 @@
     </div>
   </nav>
 
-  <section id="breakingNewsStrip" class="sz-breaking-strip hidden" hidden aria-label="آخر الأخبار">
-    <div class="sz-breaking-inner">
-      <span class="sz-breaking-label"><span aria-hidden="true">●</span> عاجل</span>
-      <div class="sz-breaking-viewport" aria-live="polite">
-        <div id="breakingNewsHeadline" class="sz-breaking-track"></div>
+  <div id="breakingNewsSlot" class="sz-breaking-pending">
+    <section id="breakingNewsStrip" class="sz-breaking-strip hidden" hidden aria-label="آخر الأخبار">
+      <div class="sz-breaking-inner">
+        <span class="sz-breaking-label"><span aria-hidden="true">●</span> عاجل</span>
+        <div class="sz-breaking-viewport" aria-live="polite">
+          <div id="breakingNewsHeadline" class="sz-breaking-track"></div>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 
   <p id="article-data-status" class="hidden max-w-7xl mx-auto px-4 py-3 text-sm text-amber-200" role="alert" aria-live="polite"></p>
 
   <!-- Top Match Strip Container -->
   <section id="tickerMatchesSection" class="elbotola-match-strip border-b border-gray-800/80" aria-label="نتائج ومواعيد المباريات">
     <div class="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar w-full py-0.5" id="tickerMatchesContainer">
-      <!-- Dynamically Rendered by JS -->
+      <div class="sz-empty-state">جارٍ تحميل المباريات...</div>
     </div>
   </section>
 
@@ -219,7 +240,7 @@
             </div>
 
             <div class="space-y-2.5" id="todayMatchesWidget">
-              <!-- Dynamically Rendered Matches -->
+              <div class="sz-empty-state">جارٍ تحميل المباريات...</div>
             </div>
           </div>
 
@@ -278,7 +299,7 @@
           </section>
 
           <!-- Hero Banner Container -->
-          <div id="heroArticleContainer">
+          <div id="heroArticleContainer" class="sz-hero-loading">
             <!-- Dynamically Rendered Hero Article -->
           </div>
 
@@ -308,7 +329,7 @@
         <div id="videosContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div onclick="window.handleReadArticle('art-botola-101', null)" class="bg-[#131e2b] border border-gray-700/60 rounded-2xl overflow-hidden group hover:border-sky-500/50 transition-all duration-300 cursor-pointer">
             <div class="relative h-48 overflow-hidden bg-gray-950">
-              <img src="./assets/sport-zone-default.svg" alt="Video 1" class="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-500" referrerpolicy="no-referrer" />
+              <img src="./assets/sport-zone-default.svg" alt="Video 1" class="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-500" referrerpolicy="no-referrer" loading="lazy" />
               <div class="video-play-overlay">▶</div>
               <span class="absolute bottom-2 left-2 bg-black/80 text-white text-[10px] font-mono px-2 py-0.5 rounded">08:45</span>
             </div>
@@ -323,7 +344,7 @@
 
           <div onclick="window.handleReadArticle('art-pd-103', null)" class="bg-[#131e2b] border border-gray-700/60 rounded-2xl overflow-hidden group hover:border-sky-500/50 transition-all duration-300 cursor-pointer">
             <div class="relative h-48 overflow-hidden bg-gray-950">
-              <img src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=80" alt="Video 2" class="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-500" referrerpolicy="no-referrer" />
+              <img src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=80" alt="Video 2" class="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-500" referrerpolicy="no-referrer" loading="lazy" />
               <div class="video-play-overlay">▶</div>
               <span class="absolute bottom-2 left-2 bg-black/80 text-white text-[10px] font-mono px-2 py-0.5 rounded">05:20</span>
             </div>
@@ -338,7 +359,7 @@
 
           <div onclick="window.handleReadArticle('art-pl-102', null)" class="bg-[#131e2b] border border-gray-700/60 rounded-2xl overflow-hidden group hover:border-sky-500/50 transition-all duration-300 cursor-pointer">
             <div class="relative h-48 overflow-hidden bg-gray-950">
-              <img src="https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80" alt="Video 3" class="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-500" referrerpolicy="no-referrer" />
+              <img src="https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80" alt="Video 3" class="w-full h-full object-cover block group-hover:scale-105 transition-transform duration-500" referrerpolicy="no-referrer" loading="lazy" />
               <div class="video-play-overlay">▶</div>
               <span class="absolute bottom-2 left-2 bg-black/80 text-white text-[10px] font-mono px-2 py-0.5 rounded">10:15</span>
             </div>
@@ -393,6 +414,6 @@
   <script src="./js/supabase-config.js?v=1" defer></script>
   <script src="./js/article-store.js?v=1" defer></script>
   <script src="./js/categories-config.js?v=3.4" defer></script>
-  <script src="./js/app.js?v=3.7" defer></script>
+  <script src="./js/app.js?v=3.8" defer></script>
 </body>
 </html>
