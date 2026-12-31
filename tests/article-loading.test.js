@@ -43,6 +43,7 @@ function createNode() {
       states: classStates
     },
     querySelectorAll() { return []; },
+    getBoundingClientRect() { return { top: 0 }; },
     addEventListener() {},
     setAttribute(name, value) { attributes[name] = value; },
     attributes
@@ -58,7 +59,10 @@ function createPage({
   breakingItems = [],
   articleStoreError = null,
   breakingStoreError = null,
-  reducedMotion = false
+  reducedMotion = false,
+  canonicalResponse,
+  breakingResponse,
+  gridTop = 0
 }) {
   const nodes = {
     mainHomeView: createNode(),
@@ -72,6 +76,7 @@ function createPage({
     homeNewsLayout: createNode(),
     videos: createNode(),
     tickerMatchesSection: createNode(),
+    breakingNewsSlot: createNode(),
     breakingNewsStrip: createNode(),
     breakingNewsHeadline: createNode(),
     articleDataStatus: createNode(),
@@ -87,17 +92,23 @@ function createPage({
   const errors = [];
   const requests = [];
   const intervals = [];
+  let publishedCalls = 0;
+  nodes.breakingNewsSlot.classList.add('sz-breaking-pending');
+  nodes.newsGridContainer.getBoundingClientRect = () => ({ top: gridTop });
   const breakingState = { items: breakingItems, error: breakingStoreError };
   const window = {
+    innerHeight: 800,
     addEventListener() {},
     scrollTo() {},
     open() {},
     matchMedia() { return { matches: reducedMotion }; },
     SZArticleStore: {
       listPublished() {
+        publishedCalls++;
         return articleStoreError ? Promise.reject(articleStoreError) : Promise.resolve(publishedArticles);
       },
       listBreakingActive() {
+        if (breakingResponse) return breakingResponse;
         return breakingState.error
           ? Promise.reject(breakingState.error)
           : Promise.resolve(breakingState.items.filter(item => item.is_active === true));
@@ -162,7 +173,7 @@ function createPage({
       return Promise.resolve({
         ok: true,
         status: 200,
-        json: () => Promise.resolve(payload)
+        json: () => canonicalResponse || Promise.resolve(payload)
       });
     },
     console: {
@@ -190,6 +201,7 @@ function createPage({
     requests,
     intervals,
     breakingState,
+    get publishedCalls() { return publishedCalls; },
     documentEvents,
     window,
     controls: { leagueButtons, quickCategoryButtons, tournamentButtons, sectionLinks }
@@ -355,6 +367,63 @@ test('homepage combines published Supabase articles with the retained canonical 
   assert.ok(app.nodes.heroArticleContainer.innerHTML.includes('Shared Supabase article'));
   assert.ok(app.nodes.heroArticleContainer.innerHTML.includes('Shared summary'));
   assert.ok(app.requests.some(request => request.url === '/data/sportsData.json'));
+});
+
+test('article sources start together and preserve loading states until both finish', async () => {
+  let finishCanonical;
+  const canonicalResponse = new Promise(resolve => { finishCanonical = resolve; });
+  const app = createPage({
+    canonicalResponse,
+    publishedArticles: [{ id: 'remote', title: 'Remote article', image: 'https://example.test/remote.jpg' }]
+  });
+  await settle();
+  assert.equal(app.publishedCalls, 1, 'published articles start before the canonical response completes');
+  assert.equal(app.nodes.heroArticleContainer.classList.states['sz-hero-loading'], true);
+  assert.equal(app.nodes.breakingNewsSlot.classList.states['sz-breaking-pending'], false);
+  assert.equal(app.nodes.breakingNewsStrip.hidden, true);
+
+  finishCanonical({ news: [] });
+  await settle();
+  assert.match(app.nodes.heroArticleContainer.innerHTML, /Remote article/);
+  assert.equal(app.nodes.heroArticleContainer.classList.states['sz-hero-loading'], false);
+});
+
+test('hero image has priority and grid images are lazy only when the grid starts below the viewport', async () => {
+  const payload = { news: [
+    { id: 'hero', title: 'Hero', image: 'https://example.test/hero.jpg', isHero: true, isManual: true },
+    { id: 'card', title: 'Card', image: 'https://example.test/card.jpg', isManual: true }
+  ] };
+  const below = createPage({ payload, gridTop: 801 });
+  const visible = createPage({ payload, gridTop: 300 });
+  await settle();
+  assert.match(below.nodes.heroArticleContainer.innerHTML, /src="https:\/\/example\.test\/hero\.jpg"[^>]*loading="eager" fetchpriority="high"/);
+  assert.match(below.nodes.newsGridContainer.innerHTML, /src="https:\/\/example\.test\/card\.jpg"[^>]*loading="lazy"/);
+  assert.doesNotMatch(visible.nodes.newsGridContainer.innerHTML, /loading="lazy"/);
+});
+
+test('breaking strip releases its temporary space when the initial response is empty or fails', async () => {
+  for (const fails of [false, true]) {
+    let finish;
+    const breakingResponse = new Promise((resolve, reject) => {
+      finish = fails ? () => reject(new Error('unavailable')) : () => resolve([]);
+    });
+    const app = createPage({ payload: { news: [] }, breakingResponse });
+    await settle();
+    assert.equal(app.nodes.breakingNewsSlot.classList.states['sz-breaking-pending'], true);
+    assert.equal(app.nodes.breakingNewsStrip.hidden, true);
+    finish();
+    await settle();
+    assert.equal(app.nodes.breakingNewsSlot.classList.states['sz-breaking-pending'], false);
+    assert.equal(app.nodes.breakingNewsStrip.hidden, true);
+  }
+});
+
+test('all pages using the changed controller request its new immutable asset version', () => {
+  for (const page of ['index.html', 'news.html', 'matches.html', 'standings.html']) {
+    const html = readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
+    assert.match(html, /js\/app\.js\?v=3\.8/);
+    assert.doesNotMatch(html, /js\/app\.js\?v=3\.7/);
+  }
 });
 
 test('news filters only expose categories with published articles', async () => {
